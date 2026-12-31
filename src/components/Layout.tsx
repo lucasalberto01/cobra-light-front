@@ -127,6 +127,7 @@ function Sidebar({
   const failed = collector?.lastStatus === 'error';
   const install = useInstallPrompt();
   const showIosHint = !install.available && isIosDevice() && !isStandalone();
+  const { theme, toggleTheme } = useTheme();
   return (
     <>
       <div className={clsx('sidebar-backdrop', open && 'is-open')} onClick={onClose} aria-hidden="true" />
@@ -173,6 +174,16 @@ function Sidebar({
         </nav>
 
         <div className="sidebar-foot">
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm btn-block theme-toggle-side"
+            onClick={toggleTheme}
+            aria-label={theme === 'dark' ? 'Mudar para tema claro' : 'Mudar para tema escuro'}
+            aria-pressed={theme === 'dark'}
+          >
+            {theme === 'dark' ? <Sun size={14} /> : <Moon size={14} />}
+            <span>{theme === 'dark' ? 'Tema claro' : 'Tema escuro'}</span>
+          </button>
           {install.available ? (
             <button type="button" className="btn btn-secondary btn-sm btn-block install-app-btn" onClick={() => void install.install()} disabled={install.installing}>
               <Download size={14} /> {install.installing ? 'Abrindo…' : 'Instalar aplicativo'}
@@ -270,13 +281,14 @@ function Topbar({ system, now, online: networkOnline, onMenu }: { system: System
         </span>
         <button
           type="button"
-          className="icon-btn theme-toggle"
+          className="btn btn-secondary btn-sm theme-toggle"
           onClick={toggleTheme}
           aria-label={theme === 'dark' ? 'Mudar para tema claro' : 'Mudar para tema escuro'}
           aria-pressed={theme === 'dark'}
           title={theme === 'dark' ? 'Usar tema claro' : 'Usar tema escuro'}
         >
-          {theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
+          {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
+          <span className="theme-toggle-label">{theme === 'dark' ? 'Tema claro' : 'Tema escuro'}</span>
         </button>
         <span className="topbar-clock" title="Horário de Brasília">
           {formatClock(now)} <small>BRT</small>

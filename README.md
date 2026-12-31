@@ -51,11 +51,12 @@ O produto se apresenta como **Monitor Light**, com a assinatura **by CobraPloy**
 
 ### Tema claro e escuro
 
-O tema padrão é o claro; o botão de **sol/lua** no topo alterna para o escuro. A escolha fica salva em `localStorage` (`monitor-light.theme`). Sem escolha salva, o painel segue a preferência do sistema (`prefers-color-scheme`) e acompanha mudanças em tempo real.
+O tema padrão é o claro; o botão de **sol/lua** no topo (rotulado **Tema escuro / Tema claro** no desktop e só com o ícone em telas menores) alterna entre os temas. O mesmo botão aparece com rótulo completo no rodapé do menu lateral, para ficar sempre à mão. A escolha fica salva em `localStorage` (`monitor-light.theme`). Sem escolha salva, o painel segue a preferência do sistema (`prefers-color-scheme`) e acompanha mudanças em tempo real.
 
 - O tema é aplicado em `<html data-theme="light|dark">` por um script inline no `index.html` antes da primeira pintura (sem piscar o tema errado) e pelo `ThemeProvider` (`src/lib/theme.tsx`).
 - O tema escuro sobrescreve os tokens de cor em `[data-theme="dark"]` e troca o mapa para o basemap escuro do OpenFreeMap, com polígonos e contornos adequados ao fundo escuro (`MapView` usa `useTheme`).
 - O ícone do botão mostra a ação: lua quando está claro (mudar para escuro), sol quando está escuro (mudar para claro). A cor da barra do navegador (`theme-color`) acompanha o tema.
+- O service worker procura atualizações ao voltar a conexão e ao reabrir a aba/app (`visibilitychange`), evitando ficar preso em uma versão antiga sem o botão de tema.
 
 ### Sua região pela localização
 

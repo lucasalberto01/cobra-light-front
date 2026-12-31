@@ -54,8 +54,15 @@ describe('Tema claro/escuro', () => {
 
     const layout = read('src/components/Layout.tsx');
     expect(layout).toContain('useTheme()');
-    expect(layout).toContain('className="icon-btn theme-toggle"');
+    // O controle aparece no topo (com rótulo no desktop) e também no menu lateral.
+    expect(layout).toContain('className="btn btn-secondary btn-sm theme-toggle"');
+    expect(layout).toContain('className="theme-toggle-label"');
+    expect(layout).toContain('className="btn btn-secondary btn-sm btn-block theme-toggle-side"');
     expect(layout).toContain('Mudar para tema claro');
     expect(layout).toContain('Mudar para tema escuro');
+
+    const css = read('src/styles.css');
+    expect(css).toContain('.theme-toggle-side');
+    expect(css).toContain('.topbar .theme-toggle');
   });
 });

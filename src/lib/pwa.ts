@@ -42,9 +42,11 @@ export function registerPwa(): void {
     navigator.serviceWorker
       .register('/sw.js', { scope: '/', updateViaCache: 'none' })
       .then((registration) => {
-        // Ao voltar a conexão, procura uma versão nova do app em segundo plano.
-        window.addEventListener('online', () => {
-          void registration.update().catch(() => undefined);
+        // Ao voltar a conexão ou ao reabrir a aba/app, procura uma versão nova em segundo plano.
+        const checkForUpdate = () => void registration.update().catch(() => undefined);
+        window.addEventListener('online', checkForUpdate);
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible') checkForUpdate();
         });
       })
       .catch((error) => {
