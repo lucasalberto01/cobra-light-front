@@ -312,13 +312,13 @@ export function SystemPage() {
           </div>
         </Panel>
 
-        <Panel title="Banco de dados local" subtitle="SQLite embutido no Node.js com modo WAL" icon={<Database size={16} />} bodyClassName="collector-body">
+        <Panel title="Banco de dados" subtitle="PostgreSQL em produção ou SQLite local como fallback" icon={<Database size={16} />} bodyClassName="collector-body">
           <div className="db-size-row">
             <div>
               <span className="detail-hero-label">Tamanho em disco</span>
               <strong className="db-size mono">{formatBytes(data.database.sizeBytes)}</strong>
             </div>
-            <span className="db-badge">SQLite · WAL</span>
+            <span className="db-badge">{data.database.path.startsWith('PostgreSQL') ? 'PostgreSQL' : 'SQLite · WAL'}</span>
           </div>
           <div className="system-kv-grid">
             <div className="system-kv"><span>Coletas</span><strong className="mono">{fmtInt(data.counts.snapshots)}</strong></div>
@@ -332,7 +332,7 @@ export function SystemPage() {
             <span>Arquivo</span>
             <code>{data.database.path}</code>
           </div>
-          <p className="system-note">PostgreSQL e Redis são opcionais e não estão em uso nesta instalação. O projeto foi estruturado em camadas para permitir essa troca sem alterar a interface.</p>
+          <p className="system-note">Em produção o backend usa PostgreSQL quando <code>DATABASE_URL</code> está configurada e cacheia as leituras no Redis quando <code>REDIS_URL</code> está definida. Sem essas variáveis, ele roda localmente com SQLite.</p>
         </Panel>
 
         <Panel title="Cobertura geográfica" subtitle="Relação entre os bairros da API e os polígonos oficiais" icon={<MapIcon size={16} />} bodyClassName="collector-body">
