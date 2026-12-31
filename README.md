@@ -76,7 +76,7 @@ A tela **Equipes** (`/equipes`) lista todas as equipes encontradas nas coletas, 
 
 No topo da tela, o painel **Equipes ativas ao longo do tempo** mostra, para cada coleta do período (24h, 7 dias ou tudo), quantas equipes distintas tinham pelo menos uma ocorrência ativa — com mínimo, máximo, média e último valor. Ele segue o mesmo recorte de bairro/município da lista. Os dados vêm de `/api/teams/activity`; quando o histórico ainda é curto, um aviso explica por que períodos maiores mostram o mesmo intervalo de “Tudo”.
 
-Ao escolher uma equipe, a API (`/api/teams/:team` e `/api/teams/:team/activity`) entrega:
+O detalhe da equipe fica em um só painel, com cabeçalho de números-chave e abas: **Visão geral** (ativas agora e ocorrências simultâneas), **Bairros**, **Ocorrências** e **Movimentos**. Ao escolher uma equipe, a API (`/api/teams/:team` e `/api/teams/:team/activity`) entrega:
 
 - **Resumo:** ocorrências ativas, clientes sem energia agora, **duração média das ocorrências** (renomeada: o valor vem da Light e se refere à ocorrência inteira, não ao trabalho da equipe), total de ocorrências atendidas, bairros/municípios por onde passou, entradas e saídas.
 - **Equipe ao longo do tempo:** gráfico com o número de ocorrências distintas em que a equipe aparecia em cada coleta (zero quando não aparecia em nenhuma), por 24h, 7 dias ou tudo, com máximo simultâneo, média e valor atual.

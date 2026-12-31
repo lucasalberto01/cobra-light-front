@@ -6,21 +6,16 @@ import clsx from 'clsx';
 import {
   Activity,
   ArrowDown,
-  ArrowRight,
   ArrowUp,
   CalendarClock,
   ChevronDown,
   Clock3,
   HardHat,
-  History,
   Info,
   LogIn,
   LogOut,
-  Map as MapIcon,
   MapPin,
   Search,
-  Siren,
-  Timer,
   Users,
   X,
 } from 'lucide-react';
@@ -61,6 +56,7 @@ import type {
 } from '@shared/types';
 
 type ListFilter = 'active' | 'all';
+type TeamTab = 'overview' | 'places' | 'occurrences' | 'movements';
 
 const TEAM_MAP_LABELS: MapLabelOverrides = {
   legendTitle: 'Atuações da equipe por bairro',
@@ -75,6 +71,13 @@ const shortDate = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paul
 const longDayFmt = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' });
 const dayKeyFmt = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' });
 const AXIS_POINTER = { type: 'line' as const, lineStyle: { color: '#b9c8d3', type: 'dashed' as const } };
+
+const TEAM_TABS: Array<{ value: TeamTab; label: string; title: string }> = [
+  { value: 'overview', label: 'Visão geral', title: 'Ocorrências ativas e carga ao longo do tempo' },
+  { value: 'places', label: 'Bairros', title: 'Bairros por onde a equipe passou' },
+  { value: 'occurrences', label: 'Ocorrências', title: 'Todas as ocorrências que a equipe atendeu' },
+  { value: 'movements', label: 'Movimentos', title: 'Entradas e saídas detectadas entre as coletas' },
+];
 
 function occurrencesLabel(count: number): string {
   return `${fmtInt(count)} ocorrência${count === 1 ? '' : 's'}`;
@@ -107,6 +110,55 @@ function teamRowSecondary(team: TeamSummary, sortKey: TeamSortKey, now: number):
 
 function axisLabelFormatter(longWindow: boolean) {
   return (value: number) => (longWindow ? shortDate.format(value) : formatHM(value));
+}
+
+interface SeriesItem {
+  t: string;
+  value: number;
+  note?: string;
+}
+
+/** Linha de tempo com área, usada nos dois gráficos de carga de equipes. */
+function seriesOption(items: SeriesItem[], seriesName: string, color: string, longWindow: boolean): EChartsOption {
+  const byTime = new Map<number, SeriesItem>(items.map((item): [number, SeriesItem] => [Date.parse(item.t), item]));
+  return {
+    animationDuration: 450,
+    grid: { left: 40, right: 12, top: 12, bottom: 24 },
+    textStyle: { fontFamily: CHART_FONT },
+    tooltip: {
+      ...TOOLTIP_BASE,
+      trigger: 'axis',
+      axisPointer: AXIS_POINTER,
+      formatter: (params: any) => {
+        const p = Array.isArray(params) ? params[0] : params;
+        const [ms, value] = p.value as [number, number];
+        const item = byTime.get(ms);
+        return `<div style="font-size:11px;color:#5f7487;margin-bottom:4px">${tooltipDate(ms)}</div>
+          <div style="display:flex;align-items:center;gap:8px;font-size:12px">
+            <span style="width:8px;height:8px;border-radius:50%;background:${color};display:inline-block"></span>
+            <span style="color:#40566a">${seriesName}</span>
+            <b style="margin-left:auto;font-family:'JetBrains Mono Variable',monospace">${fmtInt(value)}</b>
+          </div>
+          ${item?.note ? `<div style="margin-top:4px;font-size:11px;color:#5f7487">${item.note}</div>` : ''}`;
+      },
+    },
+    xAxis: { ...TIME_AXIS_BASE, axisLabel: { ...TIME_AXIS_BASE.axisLabel, formatter: axisLabelFormatter(longWindow) } },
+    yAxis: { ...VALUE_AXIS_BASE, min: 0, minInterval: 1, axisLabel: { ...VALUE_AXIS_BASE.axisLabel, formatter: (value: number) => fmtInt(Math.round(value)) } },
+    series: [
+      {
+        name: seriesName,
+        type: 'line',
+        data: items.map((item) => [Date.parse(item.t), item.value]),
+        smooth: 0.25,
+        showSymbol: items.length <= 36,
+        symbol: 'circle',
+        symbolSize: 5,
+        lineStyle: { color, width: 2.2 },
+        itemStyle: { color, borderColor: '#ffffff', borderWidth: 1.5 },
+        areaStyle: { color: areaGradient(color, 0.2) },
+      },
+    ],
+  };
 }
 
 export function TeamsPage() {
@@ -188,7 +240,7 @@ export function TeamsPage() {
     <div className="page-stack teams-page">
       <PageHeader
         title="Equipes"
-        subtitle="Acompanhe a carga das equipes de campo: ocorrências ativas ao longo do tempo, ranking por ocorrências e clientes, bairros por onde passaram com datas e movimentações registradas."
+        subtitle="Carga das equipes de campo agora e ao longo do tempo. Escolha uma equipe para ver onde atuou e quando."
         actions={
           data?.snapshot ? (
             <span className="header-chip"><CalendarClock size={14} /> Coleta #{data.snapshot.id} · {formatDateTime(data.snapshot.collectedAt)}</span>
@@ -211,47 +263,43 @@ export function TeamsPage() {
       ) : null}
 
       {teamsQuery.isLoading ? (
-        <Panel><PanelSkeleton rows={9} height={560} /></Panel>
+        <Panel><PanelSkeleton rows={9} height={520} /></Panel>
       ) : teamsQuery.isError || !data ? (
         <div className="panel"><ErrorState error={teamsQuery.error} onRetry={() => teamsQuery.refetch()} /></div>
       ) : (
         <>
-          <div className="mini-stats team-stats">
-            <article className="mini-stat panel">
-              <span className="mini-stat-icon accent-brand"><HardHat size={16} /></span>
-              <div>
-                <span className="mini-stat-label">{hasRegionFilter ? 'Equipes ativas na região' : 'Equipes ativas agora'}</span>
-                <strong className="mini-stat-value mono">{fmtInt(data.totals.activeTeams)}</strong>
-                <span className="mini-stat-sub">{hasRegionFilter ? `atuando em ${filterLabel} agora` : `de ${fmtInt(data.totals.teams)} já vistas no histórico`}</span>
+          <div className="teams-overview">
+            <Panel
+              title="Panorama agora"
+              subtitle={hasRegionFilter ? `Recorte: ${filterLabel}` : `Coleta #${data.snapshot.id}`}
+              bodyClassName="team-panorama-body"
+            >
+              <div className="team-panorama">
+                <div className="team-stat">
+                  <span>{hasRegionFilter ? 'Equipes na região' : 'Equipes ativas'}</span>
+                  <strong className="mono">{fmtInt(data.totals.activeTeams)}</strong>
+                  <small>{hasRegionFilter ? `atuando em ${filterLabel} agora` : `de ${fmtInt(data.totals.teams)} vistas no histórico`}</small>
+                </div>
+                <div className="team-stat">
+                  <span>Vínculos equipe × ocorrência</span>
+                  <strong className="mono">{fmtInt(data.totals.currentAssignments)}</strong>
+                  <small>em {fmtInt(data.totals.occurrencesWithTeams)} ocorrências com equipe</small>
+                </div>
+                <div className="team-stat">
+                  <span>Duração média</span>
+                  <strong className="mono">{data.totals.avgDurationHours === null ? '—' : fmtHours(data.totals.avgDurationHours)}</strong>
+                  <small>informada pela Light nas ocorrências ativas</small>
+                </div>
+                <div className="team-stat">
+                  <span>Equipes no histórico</span>
+                  <strong className="mono">{fmtInt(data.totals.teams)}</strong>
+                  <small>{hasRegionFilter ? 'com atuação nesta região' : 'em todas as coletas guardadas'}</small>
+                </div>
               </div>
-            </article>
-            <article className="mini-stat panel">
-              <span className="mini-stat-icon accent-blue"><Users size={16} /></span>
-              <div>
-                <span className="mini-stat-label">Vínculos ativos (equipe × ocorrência)</span>
-                <strong className="mini-stat-value mono">{fmtInt(data.totals.currentAssignments)}</strong>
-                <span className="mini-stat-sub">em {fmtInt(data.totals.occurrencesWithTeams)} ocorrências com equipe na coleta atual</span>
-              </div>
-            </article>
-            <article className="mini-stat panel">
-              <span className="mini-stat-icon accent-teal"><Timer size={16} /></span>
-              <div>
-                <span className="mini-stat-label">Duração média das ocorrências</span>
-                <strong className="mini-stat-value mono">{data.totals.avgDurationHours === null ? '—' : fmtHours(data.totals.avgDurationHours)}</strong>
-                <span className="mini-stat-sub">duração informada pela Light nas ocorrências ativas com equipe</span>
-              </div>
-            </article>
-            <article className="mini-stat panel">
-              <span className="mini-stat-icon accent-amber"><History size={16} /></span>
-              <div>
-                <span className="mini-stat-label">{hasRegionFilter ? 'Equipes no recorte' : 'Equipes no histórico'}</span>
-                <strong className="mini-stat-value mono">{fmtInt(data.totals.teams)}</strong>
-                <span className="mini-stat-sub">{hasRegionFilter ? 'com ocorrências ativas nesta região' : 'considerando todas as coletas guardadas'}</span>
-              </div>
-            </article>
-          </div>
+            </Panel>
 
-          <TeamsActivityChart municipality={filterMunicipality} neighborhood={filterNeighborhood} filterLabel={filterLabel} />
+            <TeamsActivityChart municipality={filterMunicipality} neighborhood={filterNeighborhood} filterLabel={filterLabel} />
+          </div>
 
           {teams.length === 0 ? (
             <div className="panel">
@@ -274,50 +322,48 @@ export function TeamsPage() {
             </div>
           ) : (
             <div className="teams-layout">
-              <Panel
-                title="Equipes em campo"
-                subtitle={
-                  hasRegionFilter
-                    ? `${fmtInt(data.totals.activeTeams)} atuando em ${filterLabel} agora · indicadores de cada equipe são globais`
-                    : `${fmtInt(data.totals.activeTeams)} ativas agora · ${fmtInt(data.totals.teams)} no histórico`
-                }
-                icon={<HardHat size={16} />}
-                bodyClassName="team-list-body"
-              >
-                <div className="team-list-tools">
-                  <label className="search-field search-field-full">
-                    <Search size={15} />
-                    <input
-                      type="search"
-                      value={query}
-                      onChange={(event) => {
-                        setQuery(event.target.value);
+              <div className="team-list-col">
+                <Panel
+                  title="Equipes"
+                  subtitle={
+                    hasRegionFilter
+                      ? `${fmtInt(data.totals.activeTeams)} em ${filterLabel} agora`
+                      : `${fmtInt(data.totals.activeTeams)} ativas · ${fmtInt(data.totals.teams)} no histórico`
+                  }
+                  bodyClassName="team-list-body"
+                >
+                  <div className="team-list-tools">
+                    <label className="search-field search-field-full">
+                      <Search size={15} />
+                      <input
+                        type="search"
+                        value={query}
+                        onChange={(event) => {
+                          setQuery(event.target.value);
+                          setVisibleCount(60);
+                        }}
+                        placeholder="Buscar código (ex.: V42161)"
+                        aria-label="Buscar equipe"
+                      />
+                      {query ? (
+                        <button type="button" className="search-clear" onClick={() => { setQuery(''); setVisibleCount(60); }} aria-label="Limpar busca">
+                          <X size={13} />
+                        </button>
+                      ) : null}
+                    </label>
+                    <Segmented
+                      options={[
+                        { value: 'active', label: `Ativas (${fmtInt(data.totals.activeTeams)})` },
+                        { value: 'all', label: `Todas (${fmtInt(data.totals.teams)})` },
+                      ]}
+                      value={listFilter}
+                      onChange={(value) => {
+                        setListFilter(value as ListFilter);
                         setVisibleCount(60);
                       }}
-                      placeholder="Buscar código da equipe (ex.: V42161)"
-                      aria-label="Buscar equipe"
+                      ariaLabel="Filtrar equipes"
                     />
-                    {query ? (
-                      <button type="button" className="search-clear" onClick={() => { setQuery(''); setVisibleCount(60); }} aria-label="Limpar busca">
-                        <X size={13} />
-                      </button>
-                    ) : null}
-                  </label>
-                  <Segmented
-                    options={[
-                      { value: 'active', label: `Ativas (${fmtInt(data.totals.activeTeams)})` },
-                      { value: 'all', label: `Todas (${fmtInt(data.totals.teams)})` },
-                    ]}
-                    value={listFilter}
-                    onChange={(value) => {
-                      setListFilter(value as ListFilter);
-                      setVisibleCount(60);
-                    }}
-                    ariaLabel="Filtrar equipes"
-                  />
-                  <div className="team-sort-row">
-                    <label className="team-sort-field">
-                      <span>Ordenar por</span>
+                    <div className="team-sort-row">
                       <select
                         className="select-field select-full team-sort-select"
                         value={sortKey}
@@ -331,70 +377,68 @@ export function TeamsPage() {
                           <option key={option.value} value={option.value}>{option.label}</option>
                         ))}
                       </select>
-                    </label>
-                    <button
-                      type="button"
-                      className="btn btn-secondary btn-sm team-sort-dir"
-                      onClick={() => {
-                        setSortDir((current) => (current === 'desc' ? 'asc' : 'desc'));
-                        setVisibleCount(60);
-                      }}
-                      title={sortDir === 'desc' ? 'Do maior para o menor (clique para inverter)' : 'Do menor para o maior (clique para inverter)'}
-                      aria-label={sortDir === 'desc' ? 'Ordem do maior para o menor; clique para inverter' : 'Ordem do menor para o maior; clique para inverter'}
-                    >
-                      {sortDir === 'desc' ? <ArrowDown size={14} aria-hidden="true" /> : <ArrowUp size={14} aria-hidden="true" />}
-                      <span>{sortDir === 'desc' ? 'Maior primeiro' : 'Menor primeiro'}</span>
-                    </button>
-                  </div>
-                  {historySortOnActiveOnly ? (
-                    <p className="team-list-note">
-                      Ordenando só entre as equipes ativas. Mude para “Todas” para incluir quem está sem ocorrências abertas no ranking do histórico.
-                    </p>
-                  ) : null}
-                </div>
-
-                <div className="team-list" role="listbox" aria-label="Equipes">
-                  {visibleTeams.map((team) => (
-                    <button
-                      key={team.team}
-                      type="button"
-                      role="option"
-                      aria-selected={activeTeam === team.team}
-                      className={clsx('team-row', activeTeam === team.team && 'is-active')}
-                      onClick={() => selectTeam(team.team)}
-                    >
-                      <span className={clsx('team-presence', team.active && 'is-active')} aria-hidden="true" />
-                      <span className="team-row-copy">
-                        <strong className="mono">{team.team}</strong>
-                        <small>{teamRowSecondary(team, sortKey, now)}</small>
-                      </span>
-                      <span className="team-row-meta">
-                        <b className="mono">{fmtInt(team[sortKey])}</b>
-                        <small>{sortMeta.unit}</small>
-                      </span>
-                    </button>
-                  ))}
-                  {visibleTeams.length === 0 ? (
-                    <div className="team-list-empty">
-                      {query.trim()
-                        ? `Nenhuma equipe encontrada para “${query.trim()}”.`
-                        : listFilter === 'active'
-                          ? 'Nenhuma equipe ativa nesta coleta. Veja “Todas” para o histórico.'
-                          : 'Nenhuma equipe registrada nesta coleta.'}
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm team-sort-dir"
+                        onClick={() => {
+                          setSortDir((current) => (current === 'desc' ? 'asc' : 'desc'));
+                          setVisibleCount(60);
+                        }}
+                        title={sortDir === 'desc' ? 'Do maior para o menor (clique para inverter)' : 'Do menor para o maior (clique para inverter)'}
+                        aria-label={sortDir === 'desc' ? 'Ordem do maior para o menor; clique para inverter' : 'Ordem do menor para o maior; clique para inverter'}
+                      >
+                        {sortDir === 'desc' ? <ArrowDown size={13} aria-hidden="true" /> : <ArrowUp size={13} aria-hidden="true" />}
+                        <span>{sortDir === 'desc' ? 'Maior' : 'Menor'}</span>
+                      </button>
                     </div>
+                    {historySortOnActiveOnly ? (
+                      <p className="team-list-note">Entre as ativas, só aparecem equipes com ocorrências abertas. Use “Todas” para o histórico completo.</p>
+                    ) : null}
+                  </div>
+
+                  <div className="team-list" role="listbox" aria-label="Equipes">
+                    {visibleTeams.map((team) => (
+                      <button
+                        key={team.team}
+                        type="button"
+                        role="option"
+                        aria-selected={activeTeam === team.team}
+                        className={clsx('team-row', activeTeam === team.team && 'is-active')}
+                        onClick={() => selectTeam(team.team)}
+                      >
+                        <span className={clsx('team-presence', team.active && 'is-active')} aria-hidden="true" />
+                        <span className="team-row-copy">
+                          <strong className="mono">{team.team}</strong>
+                          <small>{teamRowSecondary(team, sortKey, now)}</small>
+                        </span>
+                        <span className="team-row-meta">
+                          <b className="mono">{fmtInt(team[sortKey])}</b>
+                          <small>{sortMeta.unit}</small>
+                        </span>
+                      </button>
+                    ))}
+                    {visibleTeams.length === 0 ? (
+                      <div className="team-list-empty">
+                        {query.trim()
+                          ? `Nenhuma equipe encontrada para “${query.trim()}”.`
+                          : listFilter === 'active'
+                            ? 'Nenhuma equipe ativa nesta coleta. Veja “Todas” para o histórico.'
+                            : 'Nenhuma equipe registrada nesta coleta.'}
+                      </div>
+                    ) : null}
+                  </div>
+
+                  {filteredTeams.length > visibleTeams.length ? (
+                    <button type="button" className="btn btn-secondary btn-sm btn-block team-more" onClick={() => setVisibleCount((count) => count + 60)}>
+                      Mostrar mais {Math.min(60, filteredTeams.length - visibleTeams.length)} de {fmtInt(filteredTeams.length)}
+                    </button>
                   ) : null}
-                </div>
+                </Panel>
+              </div>
 
-                {filteredTeams.length > visibleTeams.length ? (
-                  <button type="button" className="btn btn-secondary btn-sm btn-block team-more" onClick={() => setVisibleCount((count) => count + 60)}>
-                    Mostrar mais {Math.min(60, filteredTeams.length - visibleTeams.length)} de {fmtInt(filteredTeams.length)}
-                  </button>
-                ) : null}
-              </Panel>
-
-              <section className="team-detail" aria-live="polite">
+              <div className="team-detail-slot" aria-live="polite">
                 {detailQuery.isLoading ? (
-                  <Panel><PanelSkeleton rows={9} height={620} /></Panel>
+                  <Panel><PanelSkeleton rows={9} height={560} /></Panel>
                 ) : detailQuery.isError || !detailQuery.data ? (
                   <Panel>
                     <ErrorState error={detailQuery.error ?? new Error('Não foi possível carregar a equipe.')} onRetry={() => detailQuery.refetch()} />
@@ -402,7 +446,7 @@ export function TeamsPage() {
                 ) : (
                   <TeamDetailContent key={detailQuery.data.team.team} detail={detailQuery.data} now={now} onOccurrence={setSelectedOccurrence} />
                 )}
-              </section>
+              </div>
             </div>
           )}
         </>
@@ -413,7 +457,7 @@ export function TeamsPage() {
   );
 }
 
-/** Gráfico geral: quantas equipes distintas tinham ocorrências ativas em cada coleta. */
+/** Equipes distintas com ocorrências ativas em cada coleta (visão da página inteira). */
 function TeamsActivityChart({
   municipality,
   neighborhood,
@@ -448,55 +492,22 @@ function TeamsActivityChart({
 
   const option = useMemo<EChartsOption | null>(() => {
     if (!points.length) return null;
-    return {
-      animationDuration: 450,
-      grid: { left: 46, right: 18, top: 20, bottom: 28 },
-      textStyle: { fontFamily: CHART_FONT },
-      tooltip: {
-        ...TOOLTIP_BASE,
-        trigger: 'axis',
-        axisPointer: AXIS_POINTER,
-        formatter: (params: any) => {
-          const p = Array.isArray(params) ? params[0] : params;
-          const [ms, value] = p.value as [number, number];
-          const point = points.find((item) => Date.parse(item.t) === ms);
-          return `<div style="font-size:11px;color:#5f7487;margin-bottom:4px">${tooltipDate(ms)}</div>
-            <div style="display:flex;align-items:center;gap:8px;font-size:12px">
-              <span style="width:8px;height:8px;border-radius:50%;background:${CHART_COLORS.teal};display:inline-block"></span>
-              <span style="color:#40566a">Equipes ativas</span>
-              <b style="margin-left:auto;font-family:'JetBrains Mono Variable',monospace">${fmtInt(value)}</b>
-            </div>
-            ${point ? `<div style="margin-top:4px;font-size:11px;color:#5f7487">${fmtInt(point.assignments)} vínculo${point.assignments === 1 ? '' : 's'} equipe × ocorrência</div>` : ''}`;
-        },
-      },
-      xAxis: { ...TIME_AXIS_BASE, axisLabel: { ...TIME_AXIS_BASE.axisLabel, formatter: axisLabelFormatter(longWindow) } },
-      yAxis: { ...VALUE_AXIS_BASE, min: 0, minInterval: 1, axisLabel: { ...VALUE_AXIS_BASE.axisLabel, formatter: (value: number) => fmtInt(Math.round(value)) } },
-      series: [
-        {
-          name: 'Equipes ativas',
-          type: 'line',
-          data: points.map((point) => [Date.parse(point.t), point.activeTeams]),
-          smooth: 0.25,
-          showSymbol: points.length <= 36,
-          symbol: 'circle',
-          symbolSize: 5,
-          lineStyle: { color: CHART_COLORS.teal, width: 2.2 },
-          itemStyle: { color: CHART_COLORS.teal, borderColor: '#ffffff', borderWidth: 1.5 },
-          areaStyle: { color: areaGradient(CHART_COLORS.teal, 0.22) },
-        },
-      ],
-    };
+    return seriesOption(
+      points.map((point) => ({
+        t: point.t,
+        value: point.activeTeams,
+        note: `${fmtInt(point.assignments)} vínculo${point.assignments === 1 ? '' : 's'} equipe × ocorrência`,
+      })),
+      'Equipes ativas',
+      CHART_COLORS.teal,
+      longWindow,
+    );
   }, [points, longWindow]);
 
   return (
     <Panel
       title="Equipes ativas ao longo do tempo"
-      subtitle={
-        filterLabel
-          ? `Equipes distintas com pelo menos uma ocorrência ativa em ${filterLabel} por coleta`
-          : 'Equipes distintas com pelo menos uma ocorrência ativa em cada coleta'
-      }
-      icon={<Activity size={16} />}
+      subtitle={filterLabel ? `Por coleta, em ${filterLabel}` : 'Equipes distintas com ocorrência ativa, a cada coleta'}
       action={
         <Segmented
           options={TEAM_ACTIVITY_RANGE_OPTIONS}
@@ -508,14 +519,14 @@ function TeamsActivityChart({
       bodyClassName="team-activity-body"
     >
       {query.isLoading ? (
-        <PanelSkeleton rows={3} height={220} />
+        <PanelSkeleton rows={2} height={150} />
       ) : query.isError ? (
         <ErrorState error={query.error} onRetry={() => query.refetch()} />
       ) : !points.length ? (
         <EmptyState
           icon={<Activity size={22} />}
           title="Sem coletas neste período"
-          description="Não há registros dentro da janela escolhida. Amplie o período para ver a evolução das equipes ativas."
+          description="Amplie o período para ver a evolução das equipes ativas."
           action={
             range !== 'all' ? (
               <button type="button" className="btn btn-secondary btn-sm" onClick={() => setRange('all')}>Ver todo o histórico</button>
@@ -525,23 +536,22 @@ function TeamsActivityChart({
       ) : (
         <>
           {coversAllHistory && range !== 'all' ? (
-            <p className="chart-note team-activity-note">
-              O histórico disponível ainda tem {fmtInt(data?.totalSnapshots ?? 0)} coleta{(data?.totalSnapshots ?? 0) === 1 ? '' : 's'}, desde {formatDateTime(data?.historyStartsAt)}.
-              Por isso “{TEAM_ACTIVITY_RANGE_LABEL[range]}” mostra o mesmo período de “Tudo” por enquanto.
+            <p className="team-chart-note">
+              Histórico ainda curto: {fmtInt(data?.totalSnapshots ?? 0)} coleta{(data?.totalSnapshots ?? 0) === 1 ? '' : 's'} desde {formatDateTime(data?.historyStartsAt)}. “{TEAM_ACTIVITY_RANGE_LABEL[range]}” mostra o mesmo intervalo de “Tudo”.
             </p>
           ) : null}
-          <div className="team-activity-top">
-            <span className="team-activity-window">
-              {TEAM_ACTIVITY_RANGE_LABEL[range]} · {fmtInt(data?.snapshotsInRange ?? 0)} coleta{(data?.snapshotsInRange ?? 0) === 1 ? '' : 's'} · {formatDateTime(firstPoint.t)} → {formatDateTime(lastPoint.t)}
+          <div className="team-chart-meta">
+            <span className="team-chart-window">
+              {fmtInt(data?.snapshotsInRange ?? 0)} coleta{(data?.snapshotsInRange ?? 0) === 1 ? '' : 's'} · {formatDateTime(firstPoint.t)} → {formatDateTime(lastPoint.t)}
             </span>
             <div className="chart-head-stats">
-              <span><small>Mínimo</small><b className="mono">{fmtInt(minValue)}</b></span>
-              <span><small>Máximo</small><b className="mono">{fmtInt(maxValue)}</b></span>
+              <span><small>Mín.</small><b className="mono">{fmtInt(minValue)}</b></span>
+              <span><small>Máx.</small><b className="mono">{fmtInt(maxValue)}</b></span>
               <span><small>Média</small><b className="mono">{fmtDec(avgValue, 1)}</b></span>
               <span><small>Último</small><b className="mono">{fmtInt(lastValue)}</b></span>
             </div>
           </div>
-          {option ? <Chart option={option} height={236} ariaLabel="Equipes ativas ao longo do tempo" /> : null}
+          {option ? <Chart option={option} height={150} ariaLabel="Equipes ativas ao longo do tempo" /> : null}
         </>
       )}
     </Panel>
@@ -557,6 +567,7 @@ function TeamDetailContent({
   now: number;
   onOccurrence: (number: string) => void;
 }) {
+  const [tab, setTab] = useState<TeamTab>('overview');
   const [showAllMovements, setShowAllMovements] = useState(false);
   const [loadRange, setLoadRange] = useState<TeamActivityRange>('24h');
   const [placeSort, setPlaceSort] = useState<PlaceSortMode>('occurrences');
@@ -580,44 +591,16 @@ function TeamDetailContent({
 
   const loadOption = useMemo<EChartsOption | null>(() => {
     if (!loadPoints.length) return null;
-    return {
-      animationDuration: 450,
-      grid: { left: 42, right: 18, top: 20, bottom: 28 },
-      textStyle: { fontFamily: CHART_FONT },
-      tooltip: {
-        ...TOOLTIP_BASE,
-        trigger: 'axis',
-        axisPointer: AXIS_POINTER,
-        formatter: (params: any) => {
-          const p = Array.isArray(params) ? params[0] : params;
-          const [ms, value] = p.value as [number, number];
-          const point = loadPoints.find((item) => Date.parse(item.t) === ms);
-          return `<div style="font-size:11px;color:#5f7487;margin-bottom:4px">${tooltipDate(ms)}</div>
-            <div style="display:flex;align-items:center;gap:8px;font-size:12px">
-              <span style="width:8px;height:8px;border-radius:50%;background:${CHART_COLORS.blue};display:inline-block"></span>
-              <span style="color:#40566a">Ocorrências simultâneas</span>
-              <b style="margin-left:auto;font-family:'JetBrains Mono Variable',monospace">${fmtInt(value)}</b>
-            </div>
-            ${point && value > 0 ? `<div style="margin-top:4px;font-size:11px;color:#5f7487">${fmtInt(point.affected)} clientes sem energia nessas ocorrências</div>` : ''}`;
-        },
-      },
-      xAxis: { ...TIME_AXIS_BASE, axisLabel: { ...TIME_AXIS_BASE.axisLabel, formatter: axisLabelFormatter(loadLong) } },
-      yAxis: { ...VALUE_AXIS_BASE, min: 0, minInterval: 1, axisLabel: { ...VALUE_AXIS_BASE.axisLabel, formatter: (value: number) => fmtInt(Math.round(value)) } },
-      series: [
-        {
-          name: 'Ocorrências simultâneas',
-          type: 'line',
-          data: loadPoints.map((point) => [Date.parse(point.t), point.occurrences]),
-          smooth: 0.25,
-          showSymbol: loadPoints.length <= 36,
-          symbol: 'circle',
-          symbolSize: 5,
-          lineStyle: { color: CHART_COLORS.blue, width: 2.1 },
-          itemStyle: { color: CHART_COLORS.blue, borderColor: '#ffffff', borderWidth: 1.5 },
-          areaStyle: { color: areaGradient(CHART_COLORS.blue, 0.18) },
-        },
-      ],
-    };
+    return seriesOption(
+      loadPoints.map((point) => ({
+        t: point.t,
+        value: point.occurrences,
+        note: point.occurrences > 0 && point.affected > 0 ? `${fmtInt(point.affected)} clientes sem energia nessas ocorrências` : undefined,
+      })),
+      'Ocorrências simultâneas',
+      CHART_COLORS.blue,
+      loadLong,
+    );
   }, [loadPoints, loadLong]);
 
   // Regiões sintéticas para reaproveitar o mesmo mapa do dashboard: cada bairro
@@ -680,306 +663,294 @@ function TeamDetailContent({
     return groups;
   }, [visibleMovements]);
 
+  const tabOptions = [
+    { ...TEAM_TABS[0], label: 'Visão geral' },
+    { ...TEAM_TABS[1], label: `Bairros · ${fmtInt(places.length)}` },
+    { ...TEAM_TABS[2], label: `Ocorrências · ${fmtInt(occurrences.length)}` },
+    { ...TEAM_TABS[3], label: `Movimentos · ${fmtInt(movements.length)}` },
+  ];
+
   return (
-    <>
-      <Panel bodyClassName="team-summary-body">
-        <div className="team-summary-head">
-          <span className="team-summary-avatar" aria-hidden="true"><HardHat size={22} /></span>
-          <div className="team-summary-title">
-            <span className="team-summary-eyebrow">Equipe em campo</span>
+    <section className="panel team-detail">
+      <header className="team-detail-head">
+        <div className="team-detail-id">
+          <span className="team-detail-avatar" aria-hidden="true"><HardHat size={20} /></span>
+          <div className="team-detail-title">
+            <span className="team-detail-eyebrow">Equipe em campo</span>
             <h2 className="mono">{team.team}</h2>
-            <span className={clsx('team-summary-status', team.active && 'is-active')}>
+            <span className={clsx('team-detail-status', team.active && 'is-active')}>
               <i className="team-presence" aria-hidden="true" />
-              {team.active ? `Em campo agora · ${occurrencesLabel(team.currentOccurrences)}` : `Sem ocorrências ativas · última atuação ${formatRelative(team.lastSeenAt, now)}`}
+              {team.active ? 'Em campo agora' : `Sem ocorrências ativas · última atuação ${formatRelative(team.lastSeenAt, now)}`}
             </span>
-          </div>
-          <span className="header-chip header-chip-sm team-since"><Clock3 size={13} /> Desde {formatDateTime(team.firstSeenAt)}</span>
-        </div>
-
-        <div className="team-kpis">
-          <div className="team-kpi">
-            <span>Ocorrências ativas</span>
-            <strong className="mono">{fmtInt(team.currentOccurrences)}</strong>
-            <small>{fmtInt(team.currentAffected)} clientes sem energia agora</small>
-          </div>
-          <div className="team-kpi">
-            <span>Duração média das ocorrências</span>
-            <strong className="mono">{team.avgDurationHours === null ? '—' : fmtHours(team.avgDurationHours)}</strong>
-            <small>duração informada pela Light na última coleta de cada ocorrência atendida</small>
-          </div>
-          <div className="team-kpi">
-            <span>Ocorrências atendidas</span>
-            <strong className="mono">{fmtInt(team.totalOccurrences)}</strong>
-            <small>ocorrências distintas em todo o histórico de coletas</small>
-          </div>
-          <div className="team-kpi">
-            <span>Bairros por onde passou</span>
-            <strong className="mono">{fmtInt(team.placesCount)}</strong>
-            <small>{fmtInt(team.municipalitiesCount)} município{team.municipalitiesCount === 1 ? '' : 's'}</small>
-          </div>
-          <div className="team-kpi">
-            <span>Entradas em ocorrências</span>
-            <strong className="mono">{fmtInt(movementCounts.entries)}</strong>
-            <small>primeira vez ou retorno após ausência</small>
-          </div>
-          <div className="team-kpi">
-            <span>Saídas de ocorrências</span>
-            <strong className="mono">{fmtInt(movementCounts.exits)}</strong>
-            <small>por ausência na coleta seguinte ou fim da ocorrência</small>
+            <span className="team-detail-since"><Clock3 size={11} aria-hidden="true" /> Desde {formatDateTime(team.firstSeenAt)}</span>
           </div>
         </div>
+        <dl className="team-figures">
+          <div>
+            <dt>Ativas agora</dt>
+            <dd className="mono">{fmtInt(team.currentOccurrences)}</dd>
+            <small>{fmtInt(team.currentAffected)} clientes sem energia</small>
+          </div>
+          <div>
+            <dt>Duração média</dt>
+            <dd className="mono">{team.avgDurationHours === null ? '—' : fmtHours(team.avgDurationHours)}</dd>
+            <small>informada pela Light</small>
+          </div>
+          <div>
+            <dt>No histórico</dt>
+            <dd className="mono">{fmtInt(team.totalOccurrences)}</dd>
+            <small>{fmtInt(team.placesCount)} bairro{team.placesCount === 1 ? '' : 's'} · {fmtInt(team.municipalitiesCount)} município{team.municipalitiesCount === 1 ? '' : 's'}</small>
+          </div>
+        </dl>
+      </header>
 
-        <p className="team-summary-note">
-          <Info size={13} aria-hidden="true" />
-          <span>Os tempos de duração vêm da Light e se referem à ocorrência inteira, não ao trabalho da equipe. Entradas e saídas são detectadas comparando as coletas: há saída quando a equipe não aparece naquela ocorrência na coleta seguinte (mesmo que volte depois) ou quando a ocorrência deixa a lista ativa.</span>
-        </p>
-      </Panel>
+      <div className="team-tabs">
+        <Segmented options={tabOptions} value={tab} onChange={(value) => setTab(value as TeamTab)} ariaLabel="Seções da equipe" />
+      </div>
 
-      <Panel
-        title="Equipe ao longo do tempo"
-        subtitle="Em quantas ocorrências distintas esta equipe aparecia em cada coleta (zero quando não estava em nenhuma)"
-        icon={<Activity size={16} />}
-        action={
-          <Segmented
-            options={TEAM_ACTIVITY_RANGE_OPTIONS}
-            value={loadRange}
-            onChange={(value) => setLoadRange(value as TeamActivityRange)}
-            ariaLabel="Período do gráfico da equipe"
-          />
-        }
-        bodyClassName="team-activity-body"
-      >
-        {loadQuery.isLoading ? (
-          <PanelSkeleton rows={3} height={200} />
-        ) : loadQuery.isError ? (
-          <ErrorState error={loadQuery.error} onRetry={() => loadQuery.refetch()} />
-        ) : !loadPoints.length ? (
-          <EmptyState
-            icon={<Activity size={22} />}
-            title="Sem coletas neste período"
-            description="Escolha outro período para ver a carga desta equipe ao longo do tempo."
-            action={
-              loadRange !== 'all' ? (
-                <button type="button" className="btn btn-secondary btn-sm" onClick={() => setLoadRange('all')}>Ver todo o histórico</button>
-              ) : undefined
-            }
-          />
-        ) : (
-          <>
-            <div className="team-activity-top">
-              <span className="team-activity-window">
-                {TEAM_ACTIVITY_RANGE_LABEL[loadRange]} · {fmtInt(loadData?.snapshotsInRange ?? 0)} de {fmtInt(loadData?.totalSnapshots ?? 0)} coletas · {formatDateTime(loadFirst.t)} → {formatDateTime(loadLast.t)}
-              </span>
-              <div className="chart-head-stats">
-                <span><small>Máximo simultâneo</small><b className="mono">{fmtInt(loadMax)}</b></span>
-                <span><small>Média</small><b className="mono">{fmtDec(loadAvg, 1)}</b></span>
-                <span><small>Agora</small><b className="mono">{fmtInt(loadLastValue)}</b></span>
+      <div className="team-tab-body">
+        {tab === 'overview' ? (
+          <div className="team-overview">
+            <section className="team-block">
+              <div className="team-block-head">
+                <h3 className="team-block-title">Ativas agora <span className="team-count">{fmtInt(current.length)}</span></h3>
               </div>
-            </div>
-            {loadOption ? <Chart option={loadOption} height={220} ariaLabel={`Ocorrências simultâneas da equipe ${team.team} ao longo do tempo`} /> : null}
-          </>
-        )}
-      </Panel>
-
-      <Panel
-        title="Lugares por onde passou"
-        subtitle={`${fmtInt(places.length)} bairro${places.length === 1 ? '' : 's'} com atuação registrada · coleta #${snapshot.id}`}
-        icon={<MapIcon size={16} />}
-        action={
-          places.length > 1 ? (
-            <Segmented
-              options={[
-                { value: 'occurrences', label: 'Por ocorrências', title: 'Bairros com mais ocorrências primeiro' },
-                { value: 'recent', label: 'Mais recentes', title: 'Bairros com registro mais recente primeiro' },
-              ]}
-              value={placeSort}
-              onChange={(value) => setPlaceSort(value as PlaceSortMode)}
-              ariaLabel="Ordenar bairros"
-            />
-          ) : undefined
-        }
-        bodyClassName="team-places-body"
-      >
-        {places.length ? (
-          <div className="team-places-grid">
-            <div className="team-map-wrap">
-              <SafeMapView regions={placeRegions} level="neighborhood" metric="occurrences" showLegend labels={TEAM_MAP_LABELS} />
-            </div>
-            <div className="team-place-list">
-              {sortedPlaces.map((place) => {
-                const open = expandedPlace === place.regionKey;
-                const placeOccurrences = occurrencesByPlace.get(place.regionKey) ?? [];
-                return (
-                  <div className={clsx('team-place-item', open && 'is-open')} key={place.regionKey}>
-                    <button
-                      type="button"
-                      className="team-place-row"
-                      onClick={() => setExpandedPlace(open ? null : place.regionKey)}
-                      aria-expanded={open}
-                    >
-                      <span className="team-place-pin" aria-hidden="true"><MapPin size={14} /></span>
-                      <span className="team-place-copy">
-                        <strong>{prettyName(place.neighborhood)}</strong>
-                        <span>{prettyName(place.municipality)}</span>
-                        <span className="team-place-dates">
-                          <span><small>Primeiro registro</small><b>{formatDateTime(place.firstSeenAt)}</b></span>
-                          <span><small>Último registro</small><b>{formatDateTime(place.lastSeenAt)}</b></span>
-                        </span>
+              {current.length ? (
+                <div className="team-current-list">
+                  {current.map((occ) => (
+                    <button type="button" key={occ.number} className="team-current-row" onClick={() => onOccurrence(occ.number)}>
+                      <span className="team-current-top">
+                        <b className="mono team-current-number">#{occ.number}</b>
+                        <SituationBadge situation={occ.situation} />
                       </span>
-                      <span className="team-place-meta">
-                        <b className="mono">{occurrencesLabel(place.occurrences)}</b>
-                        <small>{place.currentOccurrences ? `${place.currentOccurrences} ativa${place.currentOccurrences === 1 ? '' : 's'} agora` : 'nenhuma ativa agora'}</small>
-                        <span className="team-place-toggle">
-                          {open ? 'Ocultar protocolos' : 'Ver protocolos'}
-                          <ChevronDown size={12} className={clsx(open && 'is-open')} aria-hidden="true" />
-                        </span>
+                      <span className="team-current-place">
+                        <strong>{prettyName(occ.neighborhood)}</strong>
+                        <span>{prettyName(occ.municipality)}</span>
+                      </span>
+                      <span className="team-current-stats">
+                        <span>Clientes <b className="mono">{fmtInt(occ.affected)}</b></span>
+                        <span>Duração <b className="mono">{fmtHours(occ.durationHours)}</b></span>
+                        <span><Users size={11} aria-hidden="true" /> <b>{occ.teams.join(', ') || '—'}</b></span>
                       </span>
                     </button>
-                    {open ? (
-                      <div className="team-place-occ-list">
-                        {placeOccurrences.map((occ) => (
-                          <button type="button" key={occ.number} className="team-place-occ" onClick={() => onOccurrence(occ.number)}>
-                            <span className="team-place-occ-head">
-                              <b className="mono">#{occ.number}</b>
-                              <SituationBadge situation={occ.situation} />
-                              {occ.active ? <span className="team-state-tag is-active">Ativa agora</span> : null}
-                            </span>
-                            <span className="team-place-occ-meta">
-                              <span>
-                                <CalendarClock size={11} aria-hidden="true" /> {formatDateTime(occ.enteredAt)} → {occ.active ? 'agora' : occ.leftAt ? formatDateTime(occ.leftAt) : '—'}
-                              </span>
-                              <span>{fmtInt(occ.affected)} clientes · {fmtInt(occ.appearances)} coleta{occ.appearances === 1 ? '' : 's'} acompanhada{occ.appearances === 1 ? '' : 's'}</span>
-                            </span>
-                          </button>
-                        ))}
-                      </div>
-                    ) : null}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        ) : (
-          <div className="team-empty-line">Nenhum lugar registrado para esta equipe.</div>
-        )}
-      </Panel>
-
-      <Panel
-        title="Ativas agora"
-        subtitle={current.length ? `${occurrencesLabel(current.length)} com esta equipe na coleta #${snapshot.id}` : `Esta equipe não aparece em ocorrências ativas na coleta #${snapshot.id}`}
-        icon={<Siren size={16} />}
-        flush
-        bodyClassName="team-current-body"
-      >
-        {current.length ? (
-          <div className="team-current-list">
-            {current.map((occ) => (
-              <button type="button" key={occ.number} className="team-current-row" onClick={() => onOccurrence(occ.number)}>
-                <span className="team-current-number mono">#{occ.number}</span>
-                <span className="team-current-place">
-                  <strong>{prettyName(occ.neighborhood)}</strong>
-                  <span>{prettyName(occ.municipality)}</span>
-                </span>
-                <SituationBadge situation={occ.situation} />
-                <span className="team-current-stats">
-                  <span className="team-current-stat"><small>Clientes</small><b className="mono">{fmtInt(occ.affected)}</b></span>
-                  <span className="team-current-stat"><small>Duração</small><b className="mono">{fmtHours(occ.durationHours)}</b></span>
-                  <span className="team-current-team"><Users size={12} aria-hidden="true" /> {occ.teams.join(', ')}</span>
-                </span>
-                <ArrowRight size={15} className="team-current-arrow" aria-hidden="true" />
-              </button>
-            ))}
-          </div>
-        ) : (
-          <div className="team-empty-line">Sem ocorrências ativas para esta equipe nesta coleta. O histórico abaixo continua disponível.</div>
-        )}
-      </Panel>
-
-      <Panel
-        title="Histórico de ocorrências atendidas"
-        subtitle="Cada ocorrência que a equipe atendeu, quando entrou, quando saiu e quantas coletas acompanhou"
-        icon={<History size={16} />}
-        flush
-        bodyClassName="team-history-body"
-      >
-        <div className="team-occ-history-list">
-          {occurrences.map((occ) => (
-            <button type="button" key={occ.number} className="team-history-card" onClick={() => onOccurrence(occ.number)}>
-              <span className="team-history-head">
-                <span className="mono team-history-number">#{occ.number}</span>
-                <span className={clsx('team-state-tag', occ.active && 'is-active')}>{occ.active ? 'Ativa agora' : 'Fora da lista ativa'}</span>
-                <SituationBadge situation={occ.situation} />
-              </span>
-              <span className="team-history-place">
-                <strong>{prettyName(occ.neighborhood)}</strong>
-                <span>{prettyName(occ.municipality)}</span>
-              </span>
-              <span className="team-history-stats">
-                <span><small>Clientes (última)</small><b className="mono">{fmtInt(occ.affected)}</b></span>
-                <span><small>Duração</small><b className="mono">{fmtHours(occ.durationHours)}</b></span>
-                <span><small>Coletas acompanhadas</small><b className="mono">{occ.appearances}</b></span>
-                <span><small>Entradas nesta ocorrência</small><b className="mono">{occ.visits}</b></span>
-              </span>
-              <span className="team-history-times">
-                <span><LogIn size={13} aria-hidden="true" /><small>Entrou</small><b>{formatDateTime(occ.enteredAt)}</b></span>
-                <span><LogOut size={13} aria-hidden="true" /><small>Saiu</small><b>{occ.leftAt ? formatDateTime(occ.leftAt) : 'Ainda na ocorrência'}</b></span>
-                <span><Users size={13} aria-hidden="true" /><small>Equipe na última coleta</small><b>{occ.teams.join(', ') || '—'}</b></span>
-              </span>
-            </button>
-          ))}
-        </div>
-      </Panel>
-
-      <Panel
-        title="Entradas e saídas"
-        subtitle={`${fmtInt(movementCounts.entries)} entrada${movementCounts.entries === 1 ? '' : 's'} e ${fmtInt(movementCounts.exits)} saída${movementCounts.exits === 1 ? '' : 's'} detectadas nas coletas`}
-        icon={<Activity size={16} />}
-        bodyClassName="team-movements-body"
-      >
-        {movements.length ? (
-          <>
-            <div className="team-movement-timeline">
-              {movementGroups.map((group) => (
-                <div className="team-movement-group" key={group.key}>
-                  <h4 className="team-movement-day">
-                    <CalendarClock size={13} aria-hidden="true" /> {group.label}
-                  </h4>
-                  <ol className="team-movement-list">
-                    {group.items.map((movement, index) => (
-                      <li
-                        key={`${group.key}-${movement.type}-${movement.occurrenceNumber}-${movement.at}-${index}`}
-                        className={clsx('team-movement', movement.type === 'entered' ? 'is-in' : 'is-out')}
-                      >
-                        <span className="team-movement-icon" aria-hidden="true">
-                          {movement.type === 'entered' ? <LogIn size={14} /> : <LogOut size={14} />}
-                        </span>
-                        <span className="team-movement-copy">
-                          <strong>
-                            {movement.type === 'entered' ? 'Entrou na ocorrência' : 'Saiu da ocorrência'}{' '}
-                            <button type="button" className="team-movement-link mono" onClick={() => onOccurrence(movement.occurrenceNumber)}>#{movement.occurrenceNumber}</button>
-                          </strong>
-                          <span>{prettyName(movement.neighborhood)} · {prettyName(movement.municipality)}</span>
-                        </span>
-                        <time className="mono" dateTime={movement.at}>{formatDateTime(movement.at)}</time>
-                      </li>
-                    ))}
-                  </ol>
+                  ))}
                 </div>
+              ) : (
+                <div className="team-empty-line">Sem ocorrências ativas para esta equipe na coleta #{snapshot.id}.</div>
+              )}
+            </section>
+
+            <section className="team-block">
+              <div className="team-block-head">
+                <h3 className="team-block-title">Ocorrências simultâneas</h3>
+                <Segmented
+                  options={TEAM_ACTIVITY_RANGE_OPTIONS}
+                  value={loadRange}
+                  onChange={(value) => setLoadRange(value as TeamActivityRange)}
+                  ariaLabel="Período do gráfico da equipe"
+                />
+              </div>
+              {loadQuery.isLoading ? (
+                <PanelSkeleton rows={2} height={150} />
+              ) : loadQuery.isError ? (
+                <ErrorState error={loadQuery.error} onRetry={() => loadQuery.refetch()} />
+              ) : !loadPoints.length ? (
+                <EmptyState
+                  icon={<Activity size={22} />}
+                  title="Sem coletas neste período"
+                  description="Escolha outro período para ver a carga desta equipe."
+                  action={
+                    loadRange !== 'all' ? (
+                      <button type="button" className="btn btn-secondary btn-sm" onClick={() => setLoadRange('all')}>Ver todo o histórico</button>
+                    ) : undefined
+                  }
+                />
+              ) : (
+                <>
+                  <div className="team-chart-meta">
+                    <span className="team-chart-window">
+                      {TEAM_ACTIVITY_RANGE_LABEL[loadRange]} · {formatDateTime(loadFirst.t)} → {formatDateTime(loadLast.t)}
+                    </span>
+                    <div className="chart-head-stats">
+                      <span><small>Máx.</small><b className="mono">{fmtInt(loadMax)}</b></span>
+                      <span><small>Média</small><b className="mono">{fmtDec(loadAvg, 1)}</b></span>
+                      <span><small>Agora</small><b className="mono">{fmtInt(loadLastValue)}</b></span>
+                    </div>
+                  </div>
+                  {loadOption ? <Chart option={loadOption} height={168} ariaLabel={`Ocorrências simultâneas da equipe ${team.team} ao longo do tempo`} /> : null}
+                </>
+              )}
+            </section>
+          </div>
+        ) : null}
+
+        {tab === 'places' ? (
+          places.length ? (
+            <>
+              <div className="team-tab-toolbar">
+                <span className="team-tab-count">{fmtInt(places.length)} bairro{places.length === 1 ? '' : 's'} com atuação registrada</span>
+                {places.length > 1 ? (
+                  <Segmented
+                    options={[
+                      { value: 'occurrences', label: 'Por ocorrências', title: 'Bairros com mais ocorrências primeiro' },
+                      { value: 'recent', label: 'Mais recentes', title: 'Bairros com registro mais recente primeiro' },
+                    ]}
+                    value={placeSort}
+                    onChange={(value) => setPlaceSort(value as PlaceSortMode)}
+                    ariaLabel="Ordenar bairros"
+                  />
+                ) : null}
+              </div>
+              <div className="team-places">
+                <div className="team-map-wrap">
+                  <SafeMapView regions={placeRegions} level="neighborhood" metric="occurrences" showLegend labels={TEAM_MAP_LABELS} />
+                </div>
+                <div className="team-place-list">
+                  {sortedPlaces.map((place) => {
+                    const open = expandedPlace === place.regionKey;
+                    const placeOccurrences = occurrencesByPlace.get(place.regionKey) ?? [];
+                    return (
+                      <div className={clsx('team-place-item', open && 'is-open')} key={place.regionKey}>
+                        <button
+                          type="button"
+                          className="team-place-row"
+                          onClick={() => setExpandedPlace(open ? null : place.regionKey)}
+                          aria-expanded={open}
+                        >
+                          <span className="team-place-pin" aria-hidden="true"><MapPin size={13} /></span>
+                          <span className="team-place-copy">
+                            <strong>{prettyName(place.neighborhood)}</strong>
+                            <span>{prettyName(place.municipality)}</span>
+                            <span className="team-place-dates">
+                              <span><small>Primeiro</small><b>{formatDateTime(place.firstSeenAt)}</b></span>
+                              <span><small>Último</small><b>{formatDateTime(place.lastSeenAt)}</b></span>
+                            </span>
+                          </span>
+                          <span className="team-place-meta">
+                            <b className="mono">{occurrencesLabel(place.occurrences)}</b>
+                            <small>{place.currentOccurrences ? `${place.currentOccurrences} ativa${place.currentOccurrences === 1 ? '' : 's'}` : 'nenhuma ativa'}</small>
+                            <span className="team-place-toggle">
+                              {open ? 'Ocultar' : 'Protocolos'}
+                              <ChevronDown size={12} className={clsx(open && 'is-open')} aria-hidden="true" />
+                            </span>
+                          </span>
+                        </button>
+                        {open ? (
+                          <div className="team-place-occ-list">
+                            {placeOccurrences.map((occ) => (
+                              <button type="button" key={occ.number} className="team-place-occ" onClick={() => onOccurrence(occ.number)}>
+                                <span className="team-place-occ-head">
+                                  <b className="mono">#{occ.number}</b>
+                                  <SituationBadge situation={occ.situation} />
+                                  {occ.active ? <span className="team-state-tag is-active">Ativa agora</span> : null}
+                                </span>
+                                <span className="team-place-occ-meta">
+                                  <span><CalendarClock size={11} aria-hidden="true" /> {formatDateTime(occ.enteredAt)} → {occ.active ? 'agora' : occ.leftAt ? formatDateTime(occ.leftAt) : '—'}</span>
+                                  <span>{fmtInt(occ.affected)} clientes · {fmtInt(occ.appearances)} coleta{occ.appearances === 1 ? '' : 's'}</span>
+                                </span>
+                              </button>
+                            ))}
+                          </div>
+                        ) : null}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </>
+          ) : (
+            <div className="team-empty-line">Nenhum lugar registrado para esta equipe.</div>
+          )
+        ) : null}
+
+        {tab === 'occurrences' ? (
+          occurrences.length ? (
+            <div className="team-history-grid">
+              {occurrences.map((occ) => (
+                <button type="button" key={occ.number} className="team-history-card" onClick={() => onOccurrence(occ.number)}>
+                  <span className="team-history-head">
+                    <span className="mono team-history-number">#{occ.number}</span>
+                    <SituationBadge situation={occ.situation} />
+                    <span className={clsx('team-state-tag', occ.active && 'is-active')}>{occ.active ? 'Ativa agora' : 'Encerrada'}</span>
+                  </span>
+                  <span className="team-history-place">
+                    <strong>{prettyName(occ.neighborhood)}</strong>
+                    <span>{prettyName(occ.municipality)}</span>
+                  </span>
+                  <span className="team-history-stats">
+                    <span><small>Clientes</small><b className="mono">{fmtInt(occ.affected)}</b></span>
+                    <span><small>Duração</small><b className="mono">{fmtHours(occ.durationHours)}</b></span>
+                    <span><small>Coletas</small><b className="mono">{occ.appearances}</b></span>
+                    <span><small>Entradas</small><b className="mono">{occ.visits}</b></span>
+                  </span>
+                  <span className="team-history-times">
+                    <span><LogIn size={12} aria-hidden="true" /><small>Entrou</small><b>{formatDateTime(occ.enteredAt)}</b></span>
+                    <span><LogOut size={12} aria-hidden="true" /><small>Saiu</small><b>{occ.leftAt ? formatDateTime(occ.leftAt) : 'Ainda na ocorrência'}</b></span>
+                  </span>
+                </button>
               ))}
             </div>
-            {movements.length > 12 ? (
-              <button type="button" className="btn btn-secondary btn-sm team-movements-more" onClick={() => setShowAllMovements((value) => !value)}>
-                {showAllMovements ? 'Mostrar menos' : `Ver todas as ${fmtInt(movements.length)} movimentações`}
-              </button>
-            ) : null}
-          </>
-        ) : (
-          <div className="team-empty-line">Nenhuma entrada ou saída registrada para esta equipe.</div>
-        )}
-      </Panel>
-    </>
+          ) : (
+            <div className="team-empty-line">Nenhuma ocorrência atendida registrada para esta equipe.</div>
+          )
+        ) : null}
+
+        {tab === 'movements' ? (
+          movements.length ? (
+            <>
+              <div className="team-tab-toolbar">
+                <span className="team-tab-count">
+                  {fmtInt(movementCounts.entries)} entrada{movementCounts.entries === 1 ? '' : 's'} e {fmtInt(movementCounts.exits)} saída{movementCounts.exits === 1 ? '' : 's'} detectadas entre as coletas
+                </span>
+              </div>
+              <div className="team-movement-timeline">
+                {movementGroups.map((group) => (
+                  <div className="team-movement-group" key={group.key}>
+                    <h4 className="team-movement-day">
+                      <CalendarClock size={13} aria-hidden="true" /> {group.label}
+                    </h4>
+                    <ol className="team-movement-list">
+                      {group.items.map((movement, index) => (
+                        <li
+                          key={`${group.key}-${movement.type}-${movement.occurrenceNumber}-${movement.at}-${index}`}
+                          className={clsx('team-movement', movement.type === 'entered' ? 'is-in' : 'is-out')}
+                        >
+                          <span className="team-movement-icon" aria-hidden="true">
+                            {movement.type === 'entered' ? <LogIn size={13} /> : <LogOut size={13} />}
+                          </span>
+                          <span className="team-movement-copy">
+                            <strong>
+                              {movement.type === 'entered' ? 'Entrou em' : 'Saiu de'}{' '}
+                              <button type="button" className="team-movement-link mono" onClick={() => onOccurrence(movement.occurrenceNumber)}>#{movement.occurrenceNumber}</button>
+                            </strong>
+                            <span>{prettyName(movement.neighborhood)} · {prettyName(movement.municipality)}</span>
+                          </span>
+                          <time className="mono" dateTime={movement.at}>{formatDateTime(movement.at)}</time>
+                        </li>
+                      ))}
+                    </ol>
+                  </div>
+                ))}
+              </div>
+              {movements.length > 12 ? (
+                <button type="button" className="btn btn-secondary btn-sm team-movements-more" onClick={() => setShowAllMovements((value) => !value)}>
+                  {showAllMovements ? 'Mostrar menos' : `Ver todas as ${fmtInt(movements.length)} movimentações`}
+                </button>
+              ) : null}
+            </>
+          ) : (
+            <div className="team-empty-line">Nenhuma entrada ou saída registrada para esta equipe.</div>
+          )
+        ) : null}
+      </div>
+
+      <details className="team-explain">
+        <summary><Info size={13} aria-hidden="true" /> Como ler estes números</summary>
+        <p>
+          A duração vem da Light e se refere à ocorrência inteira, não ao trabalho da equipe. Entradas e saídas são detectadas comparando as coletas:
+          há saída quando a equipe não aparece naquela ocorrência na coleta seguinte (mesmo que volte depois) ou quando a ocorrência deixa a lista ativa.
+        </p>
+      </details>
+    </section>
   );
 }
-
-// Mantém o tipo usado em tempo de compilação para os cartões da lista.
-export type _Team = TeamSummary;
