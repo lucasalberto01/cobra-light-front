@@ -9,6 +9,7 @@ import { apiGet, QUERY_KEYS } from '@/lib/api';
 import { fmtDec, fmtInt, fmtPct, fmtSigned } from '@/lib/format';
 import { IMPACT_META, impactFor, type ImpactLevel, type ImpactThresholds, type MapMetric } from '@shared/impact';
 import { prettyName } from '@shared/normalize';
+import { useTheme } from '@/lib/theme';
 import type { RegionRow } from '@shared/types';
 
 interface GeoFeature {
@@ -50,7 +51,6 @@ interface MapViewProps {
   level?: 'neighborhood' | 'municipality';
   metric?: MapMetric;
   thresholds?: ImpactThresholds;
-  basemap?: 'dark' | 'light';
   selectedKey?: string | null;
   onSelect?: (key: string | null) => void;
   compact?: boolean;
@@ -68,9 +68,26 @@ const BASEMAPS = {
 // O MapLibre 6 carrega o worker como módulo separado; o Vite precisa emitir a URL correta no build.
 maplibregl.setWorkerUrl(maplibreWorkerUrl);
 
-const METRIC_COLORS = ['#7fcbc1', '#2fa79c', '#d9b23c', '#e8893c', '#dd5a50'];
-const NO_DATA_FILL = '#c3d0da';
-const NEUTRAL_FILL = '#a9bac8';
+const MAP_PALETTES = {
+  light: {
+    metric: ['#7fcbc1', '#2fa79c', '#d9b23c', '#e8893c', '#dd5a50'],
+    noData: '#c3d0da',
+    neutral: '#a9bac8',
+    dataStroke: 'rgba(255, 255, 255, 0.92)',
+    emptyStroke: 'rgba(94, 116, 136, 0.32)',
+    selected: '#0c3b55',
+    emptyOpacity: 0.32,
+  },
+  dark: {
+    metric: ['#1c6478', '#2a9d96', '#d4be4a', '#ee9b45', '#ec5f55'],
+    noData: '#24364b',
+    neutral: '#31465f',
+    dataStroke: 'rgba(7, 12, 18, 0.86)',
+    emptyStroke: 'rgba(90, 115, 145, 0.35)',
+    selected: '#f4ffd6',
+    emptyOpacity: 0.1,
+  },
+} as const;
 
 function walkCoords(coords: any, visit: (lon: number, lat: number) => void): void {
   if (Array.isArray(coords) && typeof coords[0] === 'number' && typeof coords[1] === 'number') {
@@ -134,7 +151,7 @@ function rangeLabel(lo: number, hi: number): string {
   return `${fmtInt(lo)}–${fmtInt(hi)}`;
 }
 
-function impactLegend(thresholds: ImpactThresholds): MapModel['legend'] {
+function impactLegend(thresholds: ImpactThresholds, noDataColor: string): MapModel['legend'] {
   const t = thresholds;
   const safe = (v: number) => Math.max(0, Math.round(v));
   const items: MapModel['legend'] = [
@@ -148,7 +165,7 @@ function impactLegend(thresholds: ImpactThresholds): MapModel['legend'] {
   } else {
     items.push({ label: `Crítico / extremo · ${rangeLabel(safe(t.critical), safe(t.extreme))}`, color: IMPACT_META.critical.color });
   }
-  items.push({ label: 'Sem dados', color: NO_DATA_FILL, muted: true });
+  items.push({ label: 'Sem dados', color: noDataColor, muted: true });
   return items;
 }
 
@@ -159,8 +176,10 @@ function buildModel(
   metric: MapMetric,
   thresholds: ImpactThresholds,
   labels?: MapLabelOverrides,
+  dark = false,
 ): MapModel {
-  const empty: MapModel = { features: [], legend: impactLegend(thresholds), legendTitle: labels?.legendTitle ?? 'Clientes sem energia' };
+  const palette = MAP_PALETTES[dark ? 'dark' : 'light'];
+  const empty: MapModel = { features: [], legend: impactLegend(thresholds, palette.noData), legendTitle: labels?.legendTitle ?? 'Clientes sem energia' };
   if (!geo) return empty;
 
   interface Agg {
@@ -212,7 +231,7 @@ function buildModel(
   let legend: MapModel['legend'] = [];
   let legendTitle = 'Clientes sem energia';
   if (metric === 'impact') {
-    legend = impactLegend(thresholds);
+    legend = impactLegend(thresholds, palette.noData);
   } else {
     const legendTitles: Record<MapMetric, string> = {
       impact: 'Impacto',
@@ -245,10 +264,10 @@ function buildModel(
         .sort((a, b) => a[0] - b[0])
         .map(([bin, stat]) => ({
           label: stat.min === stat.max ? formatMetricValue(metric, stat.min) : `${formatMetricValue(metric, stat.min)} – ${formatMetricValue(metric, stat.max)}`,
-          color: METRIC_COLORS[bin],
+          color: palette.metric[bin],
         }));
     } else {
-      legend = [{ label: 'Sem valores positivos', color: NEUTRAL_FILL, muted: true }];
+      legend = [{ label: 'Sem valores positivos', color: palette.neutral, muted: true }];
     }
   }
   if (labels?.legendTitle) legendTitle = labels.legendTitle;
@@ -259,9 +278,9 @@ function buildModel(
     const props = feature.properties;
     const key = level === 'municipality' ? props.mkey : props.key;
     const data = agg.get(key);
-    let fill: string = NO_DATA_FILL;
-    let opacity = data ? 0.4 : 0.32;
-    let stroke = data ? 'rgba(255, 255, 255, 0.85)' : 'rgba(94, 116, 136, 0.32)';
+    let fill: string = palette.noData;
+    let opacity = data ? 0.4 : palette.emptyOpacity;
+    let stroke = data ? 'rgba(255, 255, 255, 0.85)' : palette.emptyStroke;
     let impact: ImpactLevel = 'normal';
     let value: number | null = null;
 
@@ -273,13 +292,13 @@ function buildModel(
         opacity = impact === 'normal' ? 0.3 : impact === 'attention' ? 0.68 : impact === 'high' ? 0.76 : impact === 'critical' ? 0.82 : 0.88;
       } else if (value > 0) {
         const bin = rankBin.get(value) ?? 0;
-        fill = METRIC_COLORS[bin];
+        fill = palette.metric[bin];
         opacity = 0.82;
       } else {
-        fill = NEUTRAL_FILL;
+        fill = palette.neutral;
         opacity = 0.34;
       }
-      stroke = 'rgba(255, 255, 255, 0.92)';
+      stroke = palette.dataStroke;
     }
 
     features.push({
@@ -319,7 +338,6 @@ export function MapView({
   level = 'neighborhood',
   metric = 'impact',
   thresholds,
-  basemap = 'light',
   selectedKey = null,
   onSelect,
   compact = false,
@@ -336,6 +354,8 @@ export function MapView({
   const hoveredIdRef = useRef<number | null>(null);
   const onSelectRef = useRef(onSelect);
   onSelectRef.current = onSelect;
+  const { theme } = useTheme();
+  const basemap: 'dark' | 'light' = theme === 'dark' ? 'dark' : 'light';
 
   const geoQuery = useQuery({
     queryKey: QUERY_KEYS.geojson,
@@ -345,7 +365,7 @@ export function MapView({
   });
   const geo = geoQuery.data;
   const bounds = useMemo(() => buildBounds(geo), [geo]);
-  const model = useMemo(() => buildModel(geo, regions, level, metric, safeThresholds, labels), [geo, regions, level, metric, safeThresholds, labels]);
+  const model = useMemo(() => buildModel(geo, regions, level, metric, safeThresholds, labels, basemap === 'dark'), [geo, regions, level, metric, safeThresholds, labels, basemap]);
   const modelRef = useRef(model);
   modelRef.current = model;
   const boundsRef = useRef(bounds);
@@ -399,7 +419,7 @@ export function MapView({
         type: 'line',
         source: 'regions',
         filter: ['==', ['get', 'selectKey'], '__none__'],
-        paint: { 'line-color': '#0c3b55', 'line-width': 2.4, 'line-opacity': 0.95 },
+        paint: { 'line-color': MAP_PALETTES[basemap].selected, 'line-width': basemap === 'dark' ? 2.2 : 2.4, 'line-opacity': 0.95 },
       } as any);
 
       const source = map.getSource('regions') as GeoJSONSource | undefined;

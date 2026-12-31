@@ -80,6 +80,27 @@
         ]
       }
     </script>
+
+    <!-- Aplica o tema (claro/escuro) antes da primeira pintura, para não piscar o tema errado. -->
+    <script>
+      (function () {
+        try {
+          var stored = localStorage.getItem('monitor-light.theme');
+          var theme =
+            stored === 'dark' || stored === 'light'
+              ? stored
+              : window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+                ? 'dark'
+                : 'light';
+          document.documentElement.dataset.theme = theme;
+          document.documentElement.style.colorScheme = theme;
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute('content', theme === 'dark' ? '#0b131c' : '#ffffff');
+        } catch (error) {
+          /* sem localStorage: segue o tema claro padrão */
+        }
+      })();
+    </script>
   </head>
   <body>
     <!-- O app é renderizado pelo React. Nada fica visível aqui antes de o CSS e o JS carregarem, evitando texto sem estilo no F5. -->

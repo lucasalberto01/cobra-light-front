@@ -9,7 +9,7 @@ interface SparklineProps {
 }
 
 /** Mini gráfico SVG leve para os cartões de KPI (sem dependências). */
-export function Sparkline({ values, color = '#d4610b', height = 34, showDot = true, ariaLabel }: SparklineProps) {
+export function Sparkline({ values, color = '#e06a12', height = 34, showDot = true, ariaLabel }: SparklineProps) {
   const rawId = useId();
   const gradientId = `spark-${rawId.replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const model = useMemo(() => {

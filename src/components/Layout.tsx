@@ -15,10 +15,12 @@ import {
   Map as MapIcon,
   MapPin,
   Menu,
+  Moon,
   MoreHorizontal,
   RefreshCw,
   Share,
   Siren,
+  Sun,
   Wifi,
   WifiOff,
   X,
@@ -28,6 +30,7 @@ import { apiGet, apiSend, apiUrl, invalidateLiveData, manualCollectState, QUERY_
 import { formatClock, formatCountdown, formatRelative } from '@/lib/format';
 import { useNow } from '@/lib/hooks';
 import { useDocumentSeo } from '@/lib/seo';
+import { useTheme } from '@/lib/theme';
 import { isIosDevice, isStandalone, useInstallPrompt, useOnlineStatus } from '@/lib/pwa';
 import { useToast } from './Toast';
 import type { SettingsResponse, SystemResponse } from '@shared/types';
@@ -207,6 +210,7 @@ function Sidebar({
 function Topbar({ system, now, online: networkOnline, onMenu }: { system: SystemResponse | undefined; now: number; online: boolean; onMenu: () => void }) {
   const location = useLocation();
   const queryClient = useQueryClient();
+  const { theme, toggleTheme } = useTheme();
   const { toast } = useToast();
   const settingsQuery = useQuery({
     queryKey: QUERY_KEYS.settings,
@@ -264,6 +268,16 @@ function Topbar({ system, now, online: networkOnline, onMenu }: { system: System
           <i aria-hidden="true" />
           {!networkOnline ? 'Sem conexão' : online ? 'Ao vivo' : collector?.lastStatus === 'error' ? 'Fonte instável' : 'Conectando'}
         </span>
+        <button
+          type="button"
+          className="icon-btn theme-toggle"
+          onClick={toggleTheme}
+          aria-label={theme === 'dark' ? 'Mudar para tema claro' : 'Mudar para tema escuro'}
+          aria-pressed={theme === 'dark'}
+          title={theme === 'dark' ? 'Usar tema claro' : 'Usar tema escuro'}
+        >
+          {theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
+        </button>
         <span className="topbar-clock" title="Horário de Brasília">
           {formatClock(now)} <small>BRT</small>
         </span>

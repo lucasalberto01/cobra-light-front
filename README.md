@@ -5,9 +5,9 @@ Painel **Monitor Light**, um site independente da **CobraPloy** que mostra em te
 - **Stack:** React 19, Vite 8, TypeScript, TanStack Query, ECharts, MapLibre GL JS 6, Lucide.
 - **Mapa:** estilos vetoriais gratuitos e sem chave do [OpenFreeMap](https://openfreemap.org/) construídos com dados do **OpenStreetMap**; polígonos de bairros carregados do backend (`/api/geo/neighborhoods.geojson`).
 - **Mobile + PWA:** layout Mobile First com barra inferior, cartões, filtros e detalhes do mapa em folhas deslizantes; instalável no Android/iPhone com cache dos arquivos estáticos e dos últimos dados da API para consulta offline.
-- **Identidade visual:** tema claro inspirado no site da Light (branco, azul, verde-água e laranja), com marca própria e assinatura **by CobraPloy** sempre visível.
+- **Identidade visual:** tema claro inspirado no site da Light (branco, azul, verde-água e laranja), com marca própria e assinatura **by CobraPloy** sempre visível. Inclui **tema escuro** alternável pelo botão de sol/lua no topo.
 - **SEO:** título e descrição voltados a “falta de energia na área da Light”, metadados por rota, Open Graph/Twitter, imagem de compartilhamento 1200×630, `robots.txt`, `sitemap.xml` e dados estruturados.
-- **Testes:** Vitest — 5 arquivos, 26 testes (formatação, URL da API, geolocalização por polígonos, PWA e SEO).
+- **Testes:** Vitest — 6 arquivos, 29 testes (formatação, URL da API, geolocalização por polígonos, PWA, SEO e tema claro/escuro).
 
 ---
 
@@ -48,6 +48,14 @@ O produto se apresenta como **Monitor Light**, com a assinatura **by CobraPloy**
 - `index.html` traz `<title>`, descrição, canônica, Open Graph/Twitter, `theme-color` claro, imagem de compartilhamento (`public/og-image.png`, 1200×630), dados estruturados (`WebSite` + `WebApplication`) e um fallback estático com `<h1>` para quem chega sem JavaScript.
 - `src/lib/seo.ts` define título, descrição e URL canônica por rota e os atualiza no `<head>` a cada navegação; `public/robots.txt` e `public/sitemap.xml` listam as páginas públicas.
 - O manifest PWA passa a se chamar **Monitor Light · by CobraPloy**, com `short_name` “Monitor Light” e cores claras (`theme_color` `#ffffff`, `background_color` `#f3f6f8`).
+
+### Tema claro e escuro
+
+O tema padrão é o claro; o botão de **sol/lua** no topo alterna para o escuro. A escolha fica salva em `localStorage` (`monitor-light.theme`). Sem escolha salva, o painel segue a preferência do sistema (`prefers-color-scheme`) e acompanha mudanças em tempo real.
+
+- O tema é aplicado em `<html data-theme="light|dark">` por um script inline no `index.html` antes da primeira pintura (sem piscar o tema errado) e pelo `ThemeProvider` (`src/lib/theme.tsx`).
+- O tema escuro sobrescreve os tokens de cor em `[data-theme="dark"]` e troca o mapa para o basemap escuro do OpenFreeMap, com polígonos e contornos adequados ao fundo escuro (`MapView` usa `useTheme`).
+- O ícone do botão mostra a ação: lua quando está claro (mudar para escuro), sol quando está escuro (mudar para claro). A cor da barra do navegador (`theme-color`) acompanha o tema.
 
 ### Sua região pela localização
 
@@ -135,7 +143,7 @@ Com `VITE_API_URL=https://cobra-light-back.exemplo.com`, todas as chamadas HTTP,
 ## Testes
 
 ```bash
-npm test             # Vitest: 5 arquivos, 26 testes
+npm test             # Vitest: 6 arquivos, 29 testes
 npm run test:watch
 npm run typecheck
 npm run verify       # typecheck + testes + build de produção

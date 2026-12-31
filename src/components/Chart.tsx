@@ -63,18 +63,18 @@ export function Chart({ option, height = 280, className, onEvents, ariaLabel }: 
 export const CHART_FONT = "Inter Variable, Inter, system-ui, sans-serif";
 
 export const CHART_COLORS = {
-  brand: '#d4610b',
-  brandSoft: 'rgba(212, 97, 11, 0.14)',
-  teal: '#07827a',
-  green: '#07805f',
-  blue: '#1f6fbe',
-  amber: '#b07800',
-  orange: '#c25a00',
-  red: '#c2372d',
-  purple: '#6f36bf',
+  brand: '#e06a12',
+  brandSoft: 'rgba(224, 106, 18, 0.15)',
+  teal: '#0e938a',
+  green: '#0e9a7c',
+  blue: '#2f86d6',
+  amber: '#c58a00',
+  orange: '#d06a12',
+  red: '#d24a40',
+  purple: '#8c5be0',
   muted: '#7f90a0',
-  grid: 'rgba(20, 45, 65, 0.1)',
-  axis: '#7d8fa0',
+  grid: 'rgba(125, 143, 160, 0.24)',
+  axis: '#8596a8',
   text: '#40566a',
 };
 

@@ -401,7 +401,6 @@ export function OverviewPage() {
               level="neighborhood"
               metric="impact"
               thresholds={data.thresholds}
-              basemap="light"
               onSelect={(key) => {
                 if (key) navigate(`/mapa?level=neighborhood&region=${encodeURIComponent(key)}`);
               }}
