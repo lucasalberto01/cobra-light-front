@@ -7,7 +7,7 @@ Painel **Monitor Light**, um site independente da **CobraPloy** que mostra em te
 - **Mobile + PWA:** layout Mobile First com barra inferior, cartões, filtros e detalhes do mapa em folhas deslizantes; instalável no Android/iPhone com cache dos arquivos estáticos e dos últimos dados da API para consulta offline.
 - **Identidade visual:** tema claro inspirado no site da Light (branco, azul, verde-água e laranja), com marca própria e assinatura **by CobraPloy** sempre visível. Inclui **tema escuro** alternável pelo botão de sol/lua no topo.
 - **SEO:** título e descrição voltados a “falta de energia na área da Light”, metadados por rota, Open Graph/Twitter, imagem de compartilhamento 1200×630, `robots.txt`, `sitemap.xml` e dados estruturados.
-- **Testes:** Vitest — 6 arquivos, 29 testes (formatação, URL da API, geolocalização por polígonos, PWA, SEO e tema claro/escuro).
+- **Testes:** Vitest — 7 arquivos, 32 testes (formatação, URL da API, geolocalização por polígonos, PWA, SEO, tema claro/escuro e filtro de período do histórico).
 
 ---
 
@@ -33,7 +33,7 @@ Painel **Monitor Light**, um site independente da **CobraPloy** que mostra em te
 | **Bairros** | `/bairros` | Mesmo ranking no nível de bairro, com filtro por município |
 | **Ocorrências** | `/ocorrencias` | Explorador com busca, filtros (município, bairro, situação, tipo, equipe, impacto mínimo), ordenação, paginação, resumo do recorte, CSV e drawer com histórico individual |
 | **Equipes** | `/equipes` | Histórico das equipes de campo: ocorrências atendidas, entradas e saídas detectadas entre coletas, bairros por onde passaram (mapa + lista), tempo médio em ocorrência, ocorrências ativas e linha de movimentações |
-| **Histórico** | `/historico` | Séries temporais por período (1h → tudo), dois gráficos (clientes sem energia; ocorrências × equipes), estatísticas, resumo de mudanças (coletas que mudaram/ficaram iguais, tempo médio para mudar e última mudança) e tabela de coletas com flag **Mudou / Igual à anterior / Linha de base** |
+| **Histórico** | `/historico` | Página voltada a gráficos: clientes sem energia, ocorrências × equipes e índice CHI. Filtro por período (1h, 6h, 12h, 24h, 7d, 30d, tudo) e por **data/hora personalizada** (horário de Brasília, via `start`/`end` em `/api/series`), com o período efetivamente coberto pelos dados, resumo de mudanças entre coletas e atalho para **Fontes e coleta**, onde fica a lista de coletas registradas e execuções do coletor |
 | **Linha do tempo** | `/timeline` | Feed cronológico agrupado por dia, abas por categoria (novas, encerradas, situação, clientes, equipes, regiões, estado), filtro de melhoras/pioras e paginação por cursor |
 | **Fontes e coleta** | `/sistema` | Saúde do coletor, banco, cobertura geográfica, latência das fontes, bairros sem polígono, configurações e últimas execuções (com selo **Mudou / Igual à anterior / Linha de base** e tempo médio para mudar) |
 
@@ -83,7 +83,7 @@ Na **Visão geral**, o painel **Mudanças recentes** fica logo abaixo dos indica
 - **Barra inferior fixa:** Início, Mapa, Bairros, Histórico e Mais (abre o menu completo).
 - **Barra de atualização sempre visível** no topo do conteúdo mobile, com última coleta, próxima coleta e aviso de offline.
 - **Toque confortável:** botões e campos com pelo menos 40–44 px, entradas com 16 px (evita zoom automático no iOS), área segura de iPhone (`env(safe-area-inset-bottom)`).
-- **Tabelas em cartões:** Municípios/Bairros, Ocorrências, Histórico e as maiores ocorrências da Visão geral viram cartões compactos com os mesmos dados, ordenação e paginação. Tabelas administrativas da tela Sistema continuam com rolagem horizontal.
+- **Tabelas em cartões:** Municípios/Bairros, Ocorrências e as maiores ocorrências da Visão geral viram cartões compactos com os mesmos dados, ordenação e paginação. Tabelas administrativas da tela Sistema continuam com rolagem horizontal.
 - **Filtros de Ocorrências** abrem em folha inferior no celular; **detalhes do bairro no mapa** também viram folha inferior, e o mapa tem botão de tela cheia. No painel da região, os números de **Ocorrências** e **Equipes** são links diretos para `/ocorrencias` e `/equipes` já filtrados pelo bairro/município.
 - **PWA instalável:** manifest, ícones 192/512/maskable, `apple-touch-icon`, modo `standalone` e service worker (template em `pwa/` → gerado em `dist/sw.js`).
 - **Funciona offline com os últimos dados:** arquivos do app ficam em cache; chamadas `GET /api/*` usam rede primeiro e cache como reserva (o SSE `/api/stream` nunca é cacheado). Um aviso claro indica “Sem conexão · exibindo os últimos dados salvos”. Ao voltar a conexão, os dados são atualizados automaticamente.
@@ -143,7 +143,7 @@ Com `VITE_API_URL=https://cobra-light-back.exemplo.com`, todas as chamadas HTTP,
 ## Testes
 
 ```bash
-npm test             # Vitest: 6 arquivos, 29 testes
+npm test             # Vitest: 7 arquivos, 32 testes
 npm run test:watch
 npm run typecheck
 npm run verify       # typecheck + testes + build de produção

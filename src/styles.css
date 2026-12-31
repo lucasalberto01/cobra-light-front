@@ -1983,3 +1983,44 @@ html[data-theme="dark"] { scrollbar-color: #2c4055 transparent; }
 /* Bot?o de alternar tema */
 .theme-toggle { color: var(--text-2); }
 .theme-toggle:hover { color: var(--brand); background: var(--brand-soft); }
+
+/* ==========================================================================
+   Histórico: filtro por período (chips + data personalizada) e gráficos
+   ========================================================================== */
+.history-filter-bar { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; }
+.history-filter-row { display: flex; align-items: center; justify-content: space-between; gap: 10px 16px; flex-wrap: wrap; }
+.history-filter-presets { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; min-width: 0; }
+.history-filter-label { display: inline-flex; align-items: center; gap: 6px; color: var(--text-3); font-size: 11px; font-weight: 600; white-space: nowrap; }
+.history-filter-label svg { color: var(--brand); }
+.history-date-form { display: flex; align-items: flex-end; gap: 8px; flex-wrap: wrap; }
+.history-date-field { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.history-date-field span { color: var(--text-4); font-size: 9.5px; font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase; white-space: nowrap; }
+.history-date-field input {
+  height: 32px; padding: 0 9px;
+  border: 1px solid var(--border); border-radius: 8px;
+  background: var(--panel); color: var(--text);
+  font-family: var(--mono); font-size: 12px;
+  outline: none; transition: border-color 0.15s, box-shadow 0.15s;
+}
+.history-date-field input:focus { border-color: rgba(var(--brand-rgb), 0.42); box-shadow: 0 0 0 3px rgba(var(--brand-rgb), 0.07); }
+.history-date-error { margin: 0; color: var(--bad); font-size: 11.5px; }
+.history-filter-active { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 0; color: var(--text-2); font-size: 11.5px; line-height: 1.5; }
+.history-filter-active svg { color: var(--good); flex-shrink: 0; }
+.history-filter-active b { color: var(--text); font-weight: 600; }
+.history-range-note { margin: 0; }
+.history-state-body { padding-top: 8px !important; }
+.history-chart-duo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: stretch; }
+.history-updating { align-self: flex-end; }
+
+@media (max-width: 1120px) {
+  .history-chart-duo { grid-template-columns: 1fr; }
+}
+@media (max-width: 760px) {
+  .history-filter-bar { padding: 11px 12px; }
+  .history-filter-presets { width: 100%; flex-direction: column; align-items: flex-start; gap: 7px; }
+  .history-date-form { width: 100%; }
+  .history-date-field { flex: 1 1 140px; }
+  .history-date-field input { width: 100%; height: 44px; font-size: 16px; }
+  .history-date-apply { flex: 1 1 auto; }
+  .history-chart-duo { gap: 13px; }
+}

@@ -1,7 +1,21 @@
-import { useMemo, useState } from 'react';
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import type { EChartsOption } from 'echarts';
-import { Activity, CalendarRange, CheckCircle2, Clock3, Database, History, RefreshCw, Timer, TrendingUp } from 'lucide-react';
+import {
+  Activity,
+  ArrowRight,
+  CalendarRange,
+  CheckCircle2,
+  Clock3,
+  Database,
+  Gauge,
+  HardHat,
+  Timer,
+  TrendingUp,
+  X,
+  Zap,
+} from 'lucide-react';
 import { PageHeader } from '@/components/PageHeader';
 import { Panel } from '@/components/Panel';
 import { Chart, areaGradient, CHART_COLORS, CHART_FONT, TIME_AXIS_BASE, TOOLTIP_BASE, VALUE_AXIS_BASE } from '@/components/Chart';
@@ -9,35 +23,19 @@ import { Segmented } from '@/components/Segmented';
 import { DeltaChip } from '@/components/Badges';
 import { EmptyState, ErrorState, PanelSkeleton } from '@/components/Feedback';
 import { apiGet, QUERY_KEYS } from '@/lib/api';
-import { fmtCompact, fmtDec, fmtDuration, fmtInt, formatDateTime, formatHM, formatLatency, formatRelative } from '@/lib/format';
+import { fmtCompact, fmtDec, fmtDuration, fmtInt, formatDateTime, formatHM, formatRelative } from '@/lib/format';
 import { useNow } from '@/lib/hooks';
-import type { SeriesResponse, SnapshotsResponse, SnapshotOption, SnapshotChangeStatus } from '@shared/types';
-
-type RangeKey = '1h' | '6h' | '12h' | '24h' | '7d' | '30d' | 'all';
-
-const CHANGE_LABEL: Record<SnapshotChangeStatus, string> = {
-  baseline: 'Linha de base',
-  changed: 'Mudou',
-  unchanged: 'Igual à anterior',
-};
-
-function changeTitle(snap: SnapshotOption): string {
-  if (snap.changeStatus === 'baseline') return 'Primeira coleta do histórico; serve de base para as próximas.';
-  if (snap.changeStatus === 'unchanged') return 'Os dados repetem os da coleta anterior — nenhuma mudança detectada.';
-  return snap.eventCount
-    ? `${snap.eventCount} mudança${snap.eventCount === 1 ? '' : 's'} detectada${snap.eventCount === 1 ? '' : 's'} em relação à coleta anterior.`
-    : 'Indicadores diferentes da coleta anterior.';
-}
-
-const RANGE_OPTIONS: Array<{ value: RangeKey; label: string }> = [
-  { value: '1h', label: '1h' },
-  { value: '6h', label: '6h' },
-  { value: '12h', label: '12h' },
-  { value: '24h', label: '24h' },
-  { value: '7d', label: '7d' },
-  { value: '30d', label: '30d' },
-  { value: 'all', label: 'Tudo' },
-];
+import {
+  buildCustomWindow,
+  HISTORY_RANGE_LABEL,
+  HISTORY_RANGE_OPTIONS,
+  isLongWindow,
+  toBrtInputValue,
+  type CustomWindow,
+  type HistoryRange,
+  type PresetRange,
+} from '@/lib/historyRange';
+import type { SeriesResponse, SnapshotsResponse } from '@shared/types';
 
 const shortDate = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit' });
 
@@ -53,33 +51,91 @@ function tooltipDate(ms: number): string {
   return formatDateTime(new Date(ms).toISOString());
 }
 
+function tooltipLine(color: string, label: string, value: string): string {
+  return `<div style="display:flex;align-items:center;gap:8px;font-size:12px;margin-top:4px">
+    <span style="width:8px;height:8px;border-radius:50%;background:${color};display:inline-block"></span>
+    <span style="color:#40566a">${label}</span>
+    <b style="margin-left:auto;font-family:'JetBrains Mono Variable',monospace">${value}</b>
+  </div>`;
+}
+
 export function HistoryPage() {
   const now = useNow(30_000);
-  const [range, setRange] = useState<RangeKey>('24h');
-  const [visibleSnapshots, setVisibleSnapshots] = useState(20);
+  const [range, setRange] = useState<HistoryRange>('24h');
+  const [custom, setCustom] = useState<CustomWindow | null>(null);
+  const [draftStart, setDraftStart] = useState('');
+  const [draftEnd, setDraftEnd] = useState('');
+  const [dateError, setDateError] = useState<string | null>(null);
 
+  const usingCustom = range === 'custom' && custom !== null;
   const seriesQuery = useQuery({
-    queryKey: QUERY_KEYS.series(range),
-    queryFn: () => apiGet<SeriesResponse>('/api/series', { range, maxPoints: 600 }),
-    placeholderData: keepPreviousData,
-    refetchInterval: 30_000,
+    queryKey: QUERY_KEYS.series(usingCustom ? `custom:${custom.start}:${custom.end}` : range),
+    queryFn: () =>
+      apiGet<SeriesResponse>(
+        '/api/series',
+        usingCustom ? { start: custom.start, end: custom.end, maxPoints: 600 } : { range, maxPoints: 600 },
+      ),
+    // Período personalizado é uma janela fechada no passado: não precisa atualizar sozinho.
+    refetchInterval: usingCustom ? false : 30_000,
   });
   const snapshotsQuery = useQuery({
     queryKey: QUERY_KEYS.snapshots,
-    queryFn: () => apiGet<SnapshotsResponse>('/api/snapshots', { limit: 1000 }),
+    queryFn: () => apiGet<SnapshotsResponse>('/api/snapshots', { limit: 1 }),
     refetchInterval: 30_000,
   });
 
   const series = seriesQuery.data;
   const points = series?.points ?? [];
-  const isLong = ['7d', '30d', 'all'].includes(range);
+  const firstPoint = points[0];
+  const lastPoint = points[points.length - 1];
+  const totalSnapshots = snapshotsQuery.data?.total ?? 0;
+  const latest = snapshotsQuery.data?.items[0] ?? null;
+  const changeStats = snapshotsQuery.data?.changeStats;
+  const rangeLabel = HISTORY_RANGE_LABEL[range];
+
+  // Preenche os campos de data/hora com a janela atual (em BRT) enquanto a pessoa não mexe neles.
+  useEffect(() => {
+    if (range === 'custom' || draftStart || draftEnd) return;
+    const firstT = series?.first?.collectedAt ?? firstPoint?.t;
+    const lastT = series?.last?.collectedAt ?? lastPoint?.t;
+    if (!firstT || !lastT) return;
+    setDraftStart(toBrtInputValue(firstT));
+    setDraftEnd(toBrtInputValue(lastT));
+  }, [range, draftStart, draftEnd, series, firstPoint, lastPoint]);
+
+  function choosePreset(next: PresetRange) {
+    setRange(next);
+    setCustom(null);
+    setDateError(null);
+    setDraftStart('');
+    setDraftEnd('');
+  }
+
+  function applyCustom() {
+    const { window, error } = buildCustomWindow(draftStart, draftEnd);
+    if (!window) {
+      setDateError(error);
+      return;
+    }
+    setDateError(null);
+    setCustom(window);
+    setRange('custom');
+  }
+
+  function clearCustom() {
+    choosePreset('24h');
+  }
+
+  const longWindow = isLongWindow(firstPoint?.t, lastPoint?.t);
 
   const options = useMemo(() => {
-    if (!points.length) return { affected: null as EChartsOption | null, operations: null as EChartsOption | null };
+    if (!points.length) return { affected: null as EChartsOption | null, operations: null as EChartsOption | null, chi: null as EChartsOption | null };
     const xAxis = {
       ...TIME_AXIS_BASE,
-      axisLabel: { ...TIME_AXIS_BASE.axisLabel, formatter: (value: number) => (isLong ? shortDate.format(value) : formatHM(value)) },
+      axisLabel: { ...TIME_AXIS_BASE.axisLabel, formatter: (value: number) => (longWindow ? shortDate.format(value) : formatHM(value)) },
     };
+    const axisPointer = { type: 'line' as const, lineStyle: { color: '#b9c8d3', type: 'dashed' as const } };
+
     const affected: EChartsOption = {
       animationDuration: 450,
       grid: { left: 58, right: 22, top: 24, bottom: 30 },
@@ -87,7 +143,7 @@ export function HistoryPage() {
       tooltip: {
         ...TOOLTIP_BASE,
         trigger: 'axis',
-        axisPointer: { type: 'line', lineStyle: { color: '#b9c8d3', type: 'dashed' } },
+        axisPointer,
         formatter: (params: any) => {
           const p = Array.isArray(params) ? params[0] : params;
           const [ms, value] = p.value as [number, number];
@@ -131,10 +187,10 @@ export function HistoryPage() {
 
     const operations: EChartsOption = {
       animationDuration: 450,
-      grid: { left: 50, right: 50, top: 34, bottom: 30 },
+      grid: { left: 50, right: 50, top: 38, bottom: 30 },
       textStyle: { fontFamily: CHART_FONT },
       legend: {
-        top: 0,
+        top: 2,
         right: 4,
         icon: 'circle',
         itemWidth: 8,
@@ -146,17 +202,12 @@ export function HistoryPage() {
       tooltip: {
         ...TOOLTIP_BASE,
         trigger: 'axis',
-        axisPointer: { type: 'line', lineStyle: { color: '#b9c8d3', type: 'dashed' } },
+        axisPointer,
         formatter: (params: any) => {
           const list = Array.isArray(params) ? params : [params];
           if (!list.length) return '';
           const ms = list[0].value[0] as number;
-          const rows = list
-            .map(
-              (p: any) =>
-                `<div style="display:flex;align-items:center;gap:8px;font-size:12px;margin-top:4px"><span style="width:8px;height:8px;border-radius:50%;background:${p.color};display:inline-block"></span><span style="color:#40566a">${p.seriesName}</span><b style="margin-left:auto;font-family:'JetBrains Mono Variable',monospace">${fmtInt(p.value[1])}</b></div>`,
-            )
-            .join('');
+          const rows = list.map((p: any) => tooltipLine(p.color, p.seriesName, fmtInt(p.value[1]))).join('');
           return `<div style="font-size:11px;color:#5f7487;margin-bottom:4px">${tooltipDate(ms)}</div>${rows}`;
         },
       },
@@ -192,142 +243,253 @@ export function HistoryPage() {
         },
       ],
     };
-    return { affected, operations };
-  }, [points, isLong]);
 
-  const snapshots = snapshotsQuery.data?.items ?? [];
-  const changeStats = snapshotsQuery.data?.changeStats;
-  const ascending = useMemo(() => [...snapshots].sort((a, b) => a.id - b.id), [snapshots]);
-  const previousMap = useMemo(() => {
-    const map = new Map<number, SnapshotOption>();
-    for (let i = 1; i < ascending.length; i++) map.set(ascending[i].id, ascending[i - 1]);
-    return map;
-  }, [ascending]);
-  const latest = snapshots[0] ?? null;
-  const first = ascending[0] ?? null;
-  const coveredSeconds = latest && first ? (Date.parse(latest.collectedAt) - Date.parse(first.collectedAt)) / 1000 : null;
+    const chi: EChartsOption = {
+      animationDuration: 450,
+      grid: { left: 54, right: 20, top: 24, bottom: 30 },
+      textStyle: { fontFamily: CHART_FONT },
+      tooltip: {
+        ...TOOLTIP_BASE,
+        trigger: 'axis',
+        axisPointer,
+        formatter: (params: any) => {
+          const p = Array.isArray(params) ? params[0] : params;
+          const [ms, value] = p.value as [number, number];
+          return `<div style="font-size:11px;color:#5f7487;margin-bottom:4px">${tooltipDate(ms)}</div>${tooltipLine(CHART_COLORS.purple, 'Índice CHI', fmtDec(value, 2))}`;
+        },
+      },
+      xAxis,
+      yAxis: { ...VALUE_AXIS_BASE, scale: true, axisLabel: { ...VALUE_AXIS_BASE.axisLabel, formatter: (value: number) => fmtCompact(value) } },
+      series: [
+        {
+          name: 'Índice CHI',
+          type: 'line',
+          data: points.map((p) => [Date.parse(p.t), p.chi]),
+          smooth: 0.25,
+          showSymbol: points.length <= 36,
+          symbol: 'circle',
+          symbolSize: 5,
+          lineStyle: { color: CHART_COLORS.purple, width: 2 },
+          itemStyle: { color: CHART_COLORS.purple, borderColor: '#ffffff', borderWidth: 1.5 },
+          areaStyle: { color: areaGradient(CHART_COLORS.purple, 0.16) },
+        },
+      ],
+    };
 
-  const firstPoint = points[0];
-  const lastPoint = points[points.length - 1];
+    return { affected, operations, chi };
+  }, [points, longWindow]);
+
+  const windowSubtitle = firstPoint && lastPoint
+    ? `${rangeLabel} · ${fmtInt(series?.snapshotsInRange ?? points.length)} coleta${(series?.snapshotsInRange ?? points.length) === 1 ? '' : 's'} · ${formatDateTime(firstPoint.t)} → ${formatDateTime(lastPoint.t)}`
+    : rangeLabel;
+
   const affectedVariation = firstPoint && lastPoint && points.length > 1 ? lastPoint.affected - firstPoint.affected : null;
+  const coveredSeconds = firstPoint && lastPoint ? (Date.parse(lastPoint.t) - Date.parse(firstPoint.t)) / 1000 : null;
+  const chiValues = points.map((point) => point.chi);
+  const minChi = chiValues.length ? Math.min(...chiValues) : null;
+  const maxChi = chiValues.length ? Math.max(...chiValues) : null;
+  const coversAllHistory = points.length > 0 && totalSnapshots > 0 && (series?.snapshotsInRange ?? 0) >= totalSnapshots;
 
   return (
     <div className="page-stack">
       <PageHeader
         title="Histórico"
-        subtitle="Cada coleta é uma fotografia dos indicadores da Light. Aqui estão as séries temporais, as variações e o registro de cada atualização — o histórico começa na primeira coleta do Monitor Light."
+        subtitle="Gráficos das coletas do Monitor Light: acompanhe clientes sem energia, ocorrências, equipes e índice CHI ao longo do tempo e filtre pelo período que quiser."
         actions={
           <>
-            <span className="header-chip"><Database size={14} /> {fmtInt(snapshotsQuery.data?.total ?? 0)} coletas armazenadas</span>
+            <span className="header-chip"><Database size={14} /> {fmtInt(totalSnapshots)} coletas armazenadas</span>
             <span className="header-chip"><Clock3 size={14} /> Última {formatRelative(latest?.collectedAt, now)}</span>
+            <Link to="/sistema" className="btn btn-secondary btn-sm"><Database size={14} /> Coletas e execuções</Link>
           </>
         }
       />
 
-      <div className="notice notice-info notice-block">
-        <History size={16} />
-        <span>
-          <strong>O histórico é construído por nós.</strong> As APIs públicas da Light retornam o estado atual das ocorrências, sem série histórica. A partir da segunda coleta, cada mudança passa a ser comparada com a anterior e registrada na linha do tempo.
-        </span>
+      <div className="panel history-filter-bar">
+        <div className="history-filter-row">
+          <div className="history-filter-presets">
+            <span className="history-filter-label"><CalendarRange size={14} /> Período</span>
+            <Segmented
+              options={HISTORY_RANGE_OPTIONS}
+              value={range === 'custom' ? '' : range}
+              onChange={(value) => choosePreset(value as PresetRange)}
+              ariaLabel="Período do histórico"
+            />
+          </div>
+          <form
+            className="history-date-form"
+            onSubmit={(event) => {
+              event.preventDefault();
+              applyCustom();
+            }}
+          >
+            <label className="history-date-field">
+              <span>De (BRT)</span>
+              <input
+                type="datetime-local"
+                value={draftStart}
+                max={draftEnd || undefined}
+                step={60}
+                onChange={(event) => setDraftStart(event.target.value)}
+                aria-label="Início do período personalizado (horário de Brasília)"
+              />
+            </label>
+            <label className="history-date-field">
+              <span>Até (BRT)</span>
+              <input
+                type="datetime-local"
+                value={draftEnd}
+                min={draftStart || undefined}
+                step={60}
+                onChange={(event) => setDraftEnd(event.target.value)}
+                aria-label="Fim do período personalizado (horário de Brasília)"
+              />
+            </label>
+            <button type="submit" className="btn btn-primary btn-sm history-date-apply">Aplicar</button>
+            {usingCustom ? (
+              <button type="button" className="btn btn-ghost btn-sm" onClick={clearCustom}><X size={14} /> Limpar</button>
+            ) : null}
+          </form>
+        </div>
+        {dateError ? <p className="history-date-error" role="alert">{dateError}</p> : null}
+        {usingCustom && custom ? (
+          <p className="history-filter-active">
+            <CheckCircle2 size={14} /> Período personalizado: <b>{formatDateTime(custom.start)}</b> até <b>{formatDateTime(custom.end)}</b> (horário de Brasília)
+          </p>
+        ) : null}
       </div>
 
-      <div className="mini-stats history-stats">
-        <article className="mini-stat panel">
-          <span className="mini-stat-icon accent-blue"><Database size={16} /></span>
-          <div>
-            <span className="mini-stat-label">Coletas registradas</span>
-            <strong className="mini-stat-value mono">{fmtInt(snapshotsQuery.data?.total ?? 0)}</strong>
-            <span className="mini-stat-sub">{first ? `desde ${formatDateTime(first.collectedAt)}` : 'aguardando a primeira coleta'}</span>
-          </div>
-        </article>
-        <article className="mini-stat panel">
-          <span className="mini-stat-icon accent-teal"><CalendarRange size={16} /></span>
-          <div>
-            <span className="mini-stat-label">Janela coberta</span>
-            <strong className="mini-stat-value mono">{spanLabel(coveredSeconds)}</strong>
-            <span className="mini-stat-sub">da coleta #{first?.id ?? '—'} à #{latest?.id ?? '—'}</span>
-          </div>
-        </article>
-        <article className="mini-stat panel">
-          <span className="mini-stat-icon accent-amber"><Timer size={16} /></span>
-          <div>
-            <span className="mini-stat-label">Intervalo médio no período</span>
-            <strong className="mini-stat-value mono">{fmtDuration(series?.stats.avgIntervalSeconds ?? null)}</strong>
-            <span className="mini-stat-sub">{fmtInt(series?.snapshotsInRange ?? 0)} coletas na janela selecionada</span>
-          </div>
-        </article>
-        <article className="mini-stat panel">
-          <span className="mini-stat-icon accent-brand"><TrendingUp size={16} /></span>
-          <div>
-            <span className="mini-stat-label">Variação de clientes sem energia</span>
-            <div className="mini-stat-delta"><DeltaChip value={affectedVariation} higherIsBetter={false} size="md" /></div>
-            <span className="mini-stat-sub">
-              {firstPoint && lastPoint ? `${fmtInt(firstPoint.affected)} → ${fmtInt(lastPoint.affected)} na janela` : 'sem dados no período'}
-            </span>
-          </div>
-        </article>
-      </div>
+      {!points.length ? (
+        <Panel title="Séries de acompanhamento" subtitle={windowSubtitle} icon={<Activity size={16} />} bodyClassName="history-state-body">
+          {seriesQuery.isLoading ? (
+            <PanelSkeleton rows={5} height={320} />
+          ) : seriesQuery.isError ? (
+            <ErrorState error={seriesQuery.error} onRetry={() => seriesQuery.refetch()} />
+          ) : (
+            <EmptyState
+              icon={<CalendarRange size={22} />}
+              title="Nenhuma coleta neste período"
+              description={
+                usingCustom
+                  ? 'Não há coletas dentro do período personalizado. Escolha outras datas ou limpe o filtro.'
+                  : 'Não há registros dentro da janela selecionada. Amplie o período para ver as coletas disponíveis.'
+              }
+              action={
+                usingCustom ? (
+                  <button type="button" className="btn btn-secondary btn-sm" onClick={clearCustom}>Limpar filtro</button>
+                ) : (
+                  <button type="button" className="btn btn-secondary btn-sm" onClick={() => choosePreset('all')}>Ver todo o histórico</button>
+                )
+              }
+            />
+          )}
+        </Panel>
+      ) : (
+        <>
+          {coversAllHistory && range !== 'all' && !usingCustom ? (
+            <p className="chart-note history-range-note">
+              O histórico disponível ainda tem {fmtInt(totalSnapshots)} coleta{totalSnapshots === 1 ? '' : 's'}, desde {formatDateTime(firstPoint.t)}.
+              Por isso “{rangeLabel}” mostra as mesmas coletas de “Tudo” por enquanto — conforme novas coletas chegam, o período passa a ter dados próprios.
+            </p>
+          ) : null}
 
-      <Panel
-        title="Séries de acompanhamento"
-        subtitle={`${range === 'all' ? 'Todo o histórico' : `Últimas ${range === '1h' ? '1 hora' : range === '6h' ? '6 horas' : range === '12h' ? '12 horas' : range === '24h' ? '24 horas' : range === '7d' ? '7 dias' : '30 dias'}`} · ${fmtInt(series?.snapshotsInRange ?? 0)} coleta${(series?.snapshotsInRange ?? 0) === 1 ? '' : 's'} · ${fmtInt(points.length)} ponto${points.length === 1 ? '' : 's'} no gráfico`}
-        icon={<Activity size={16} />}
-        action={<Segmented options={RANGE_OPTIONS} value={range} onChange={setRange} ariaLabel="Período do histórico" />}
-        bodyClassName="history-chart-body"
-      >
-        {seriesQuery.isLoading ? (
-          <PanelSkeleton rows={5} height={520} />
-        ) : seriesQuery.isError ? (
-          <ErrorState error={seriesQuery.error} onRetry={() => seriesQuery.refetch()} />
-        ) : points.length === 0 ? (
-          <EmptyState
-            icon={<CalendarRange size={22} />}
-            title="Nenhuma coleta neste período"
-            description="Não há registros dentro da janela selecionada. Amplie o período para ver as coletas disponíveis."
-            action={<button type="button" className="btn btn-secondary btn-sm" onClick={() => setRange('all')}>Ver todo o histórico</button>}
-          />
-        ) : (
-          <>
-            <div className="chart-block-head">
+          <div className="mini-stats history-stats">
+            <article className="mini-stat panel">
+              <span className="mini-stat-icon accent-blue"><Database size={16} /></span>
               <div>
-                <h3>Clientes sem energia</h3>
-                <p>Evolução do total de consumidores atingidos por interrupções ativas, com a média do período.</p>
+                <span className="mini-stat-label">Coletas na janela</span>
+                <strong className="mini-stat-value mono">{fmtInt(series?.snapshotsInRange ?? 0)}</strong>
+                <span className="mini-stat-sub">de {fmtInt(totalSnapshots)} no histórico</span>
               </div>
+            </article>
+            <article className="mini-stat panel">
+              <span className="mini-stat-icon accent-teal"><CalendarRange size={16} /></span>
+              <div>
+                <span className="mini-stat-label">Janela exibida</span>
+                <strong className="mini-stat-value mono">{spanLabel(coveredSeconds)}</strong>
+                <span className="mini-stat-sub">{formatDateTime(firstPoint.t)} → {formatDateTime(lastPoint.t)}</span>
+              </div>
+            </article>
+            <article className="mini-stat panel">
+              <span className="mini-stat-icon accent-amber"><Timer size={16} /></span>
+              <div>
+                <span className="mini-stat-label">Intervalo médio entre coletas</span>
+                <strong className="mini-stat-value mono">{fmtDuration(series?.stats.avgIntervalSeconds ?? null)}</strong>
+                <span className="mini-stat-sub">no período selecionado</span>
+              </div>
+            </article>
+            <article className="mini-stat panel">
+              <span className="mini-stat-icon accent-brand"><TrendingUp size={16} /></span>
+              <div>
+                <span className="mini-stat-label">Variação de clientes sem energia</span>
+                <div className="mini-stat-delta"><DeltaChip value={affectedVariation} higherIsBetter={false} size="md" /></div>
+                <span className="mini-stat-sub">{fmtInt(firstPoint.affected)} → {fmtInt(lastPoint.affected)} na janela</span>
+              </div>
+            </article>
+          </div>
+
+          <Panel
+            title="Clientes sem energia"
+            subtitle="Consumidores atingidos por interrupções ativas em cada coleta, com a média do período."
+            icon={<Zap size={16} />}
+            action={
               <div className="chart-head-stats">
                 <span><small>Mínimo</small><b className="mono">{fmtInt(series?.stats.minAffected)}</b></span>
                 <span><small>Máximo</small><b className="mono">{fmtInt(series?.stats.maxAffected)}</b></span>
                 <span><small>Último</small><b className="mono">{fmtInt(lastPoint?.affected)}</b></span>
               </div>
-            </div>
-            {options.affected ? <Chart option={options.affected} height={310} ariaLabel="Clientes sem energia ao longo do tempo" /> : null}
+            }
+            bodyClassName="history-chart-body"
+          >
+            {options.affected ? <Chart option={options.affected} height={320} ariaLabel="Clientes sem energia ao longo do tempo" /> : null}
+          </Panel>
 
-            <div className="chart-divider" />
+          <div className="history-chart-duo">
+            <Panel
+              title="Operação em campo"
+              subtitle="Ocorrências ativas e equipes mobilizadas nas mesmas coletas — duas escalas independentes."
+              icon={<HardHat size={16} />}
+              action={
+                <div className="chart-head-stats">
+                  <span><small>Ocorrências agora</small><b className="mono">{fmtInt(lastPoint?.occurrences)}</b></span>
+                  <span><small>Equipes agora</small><b className="mono">{fmtInt(lastPoint?.teams)}</b></span>
+                </div>
+              }
+              bodyClassName="history-chart-body"
+            >
+              {options.operations ? <Chart option={options.operations} height={260} ariaLabel="Ocorrências e equipes ao longo do tempo" /> : null}
+            </Panel>
 
-            <div className="chart-block-head">
-              <div>
-                <h3>Operação em campo</h3>
-                <p>Ocorrências ativas e equipes mobilizadas nas mesmas coletas — duas escalas independentes.</p>
-              </div>
-              <div className="chart-head-stats">
-                <span><small>Ocorrências agora</small><b className="mono">{fmtInt(lastPoint?.occurrences)}</b></span>
-                <span><small>Equipes agora</small><b className="mono">{fmtInt(lastPoint?.teams)}</b></span>
-              </div>
-            </div>
-            {options.operations ? <Chart option={options.operations} height={250} ariaLabel="Ocorrências e equipes ao longo do tempo" /> : null}
+            <Panel
+              title="Índice CHI"
+              subtitle="Impacto acumulado das interrupções (clientes × tempo), como informado pela Light."
+              icon={<Gauge size={16} />}
+              action={
+                <div className="chart-head-stats">
+                  <span><small>Mínimo</small><b className="mono">{fmtDec(minChi, 1)}</b></span>
+                  <span><small>Máximo</small><b className="mono">{fmtDec(maxChi, 1)}</b></span>
+                  <span><small>Último</small><b className="mono">{fmtDec(lastPoint?.chi, 2)}</b></span>
+                </div>
+              }
+              bodyClassName="history-chart-body"
+            >
+              {options.chi ? <Chart option={options.chi} height={260} ariaLabel="Índice CHI ao longo do tempo" /> : null}
+            </Panel>
+          </div>
 
-            {points.length === 1 ? (
-              <p className="chart-note">A janela tem apenas uma coleta. As linhas serão desenhadas a partir da próxima atualização; escolha “Tudo” para ver todas as coletas disponíveis.</p>
-            ) : null}
-            {seriesQuery.isFetching ? <span className="inline-loading chart-updating"><span className="spinner spinner-sm" /> atualizando série</span> : null}
-          </>
-        )}
-      </Panel>
+          {points.length === 1 ? (
+            <p className="chart-note">O período tem uma única coleta. As linhas serão desenhadas a partir da próxima atualização; amplie o período para ver mais pontos.</p>
+          ) : null}
+          {seriesQuery.isFetching ? (
+            <span className="inline-loading history-updating"><span className="spinner spinner-sm" /> atualizando série</span>
+          ) : null}
+        </>
+      )}
 
       {changeStats ? (
         <div className="snapshot-change-summary panel" aria-label="Resumo de mudanças entre coletas">
           <div className="snapshot-change-stat">
             <span>Coletas que mudaram</span>
-            <strong className="mono">{fmtInt(changeStats.changedCount)} <small>de {fmtInt(snapshotsQuery.data?.total ?? 0)}</small></strong>
+            <strong className="mono">{fmtInt(changeStats.changedCount)} <small>de {fmtInt(totalSnapshots)}</small></strong>
             <p>com mudanças detectadas em relação à coleta anterior</p>
           </div>
           <div className="snapshot-change-stat">
@@ -348,115 +510,9 @@ export function HistoryPage() {
         </div>
       ) : null}
 
-      <Panel
-        title="Coletas registradas"
-        subtitle="Registro cronológico das fotografias, com a variação de cada indicador em relação à coleta imediatamente anterior"
-        icon={<Database size={16} />}
-        flush
-        bodyClassName="history-table-body"
-      >
-        {snapshotsQuery.isLoading ? (
-          <PanelSkeleton rows={8} height={420} />
-        ) : snapshotsQuery.isError ? (
-          <ErrorState error={snapshotsQuery.error} onRetry={() => snapshotsQuery.refetch()} />
-        ) : snapshots.length === 0 ? (
-          <EmptyState icon={<Database size={22} />} title="Nenhuma coleta registrada" description="A primeira coleta será exibida aqui." />
-        ) : (
-          <>
-            <div className="table-scroll history-desktop-table">
-              <table className="data-table history-table">
-                <thead>
-                  <tr>
-                    <th>Coleta</th>
-                    <th>Registrada em</th>
-                    <th>Fonte atualizada</th>
-                    <th className="align-right">Sem energia</th>
-                    <th className="align-right">Δ anterior</th>
-                    <th className="align-right">Ocorrências</th>
-                    <th className="align-right">Equipes</th>
-                    <th className="align-right">CHI</th>
-                    <th className="align-right">Tempo de coleta</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {snapshots.slice(0, visibleSnapshots).map((snap) => {
-                    const prev = previousMap.get(snap.id);
-                    return (
-                      <tr key={snap.id}>
-                        <td>
-                          <span className="snapshot-id mono">#{snap.id}</span>
-                          <span className={`snapshot-change-tag is-${snap.changeStatus}`} title={changeTitle(snap)}>
-                            {CHANGE_LABEL[snap.changeStatus]}
-                            {snap.changeStatus === 'changed' && snap.eventCount ? ` · ${snap.eventCount}` : ''}
-                          </span>
-                        </td>
-                        <td className="mono">{formatDateTime(snap.collectedAt)}</td>
-                        <td className="mono muted">{formatDateTime(snap.sourceUpdatedAt)}</td>
-                        <td className="align-right mono"><strong>{fmtInt(snap.customersAffected)}</strong></td>
-                        <td className="align-right">{prev ? <DeltaChip value={snap.customersAffected - prev.customersAffected} higherIsBetter={false} size="sm" /> : <span className="muted">—</span>}</td>
-                        <td className="align-right mono">
-                          {fmtInt(snap.occurrencesCount)}
-                          {prev && snap.occurrencesCount !== prev.occurrencesCount ? (
-                            <DeltaChip value={snap.occurrencesCount - prev.occurrencesCount} higherIsBetter={false} size="sm" />
-                          ) : null}
-                        </td>
-                        <td className="align-right mono">{fmtInt(snap.teamsCount)}</td>
-                        <td className="align-right mono">{fmtDec(snap.chi, 1)}</td>
-                        <td className="align-right mono">{formatLatency(snap.durationMs)}</td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-            <div className="mobile-card-list history-mobile-list">
-              {snapshots.slice(0, visibleSnapshots).map((snap) => {
-                const prev = previousMap.get(snap.id);
-                return (
-                  <article className="mobile-card history-mobile-card" key={snap.id}>
-                    <div className="mobile-card-head">
-                      <div className="mobile-card-title">
-                        <strong className="mono snapshot-id">#{snap.id}</strong>
-                        <span className={`snapshot-change-tag is-${snap.changeStatus}`} title={changeTitle(snap)}>
-                          {CHANGE_LABEL[snap.changeStatus]}
-                          {snap.changeStatus === 'changed' && snap.eventCount ? ` · ${snap.eventCount} evento${snap.eventCount === 1 ? '' : 's'}` : ''}
-                        </span>
-                      </div>
-                      <time className="mono mobile-card-date" dateTime={snap.collectedAt}>{formatDateTime(snap.collectedAt)}</time>
-                    </div>
-                    <div className="mobile-card-primary">
-                      <div>
-                        <span>Clientes sem energia</span>
-                        <strong className="mono">{fmtInt(snap.customersAffected)}</strong>
-                      </div>
-                      {prev ? <DeltaChip value={snap.customersAffected - prev.customersAffected} higherIsBetter={false} size="md" /> : null}
-                    </div>
-                    <div className="mobile-card-stats">
-                      <span><small>Ocorrências</small><b className="mono">{fmtInt(snap.occurrencesCount)}</b></span>
-                      <span><small>Equipes</small><b className="mono">{fmtInt(snap.teamsCount)}</b></span>
-                      <span><small>CHI</small><b className="mono">{fmtDec(snap.chi, 1)}</b></span>
-                      <span><small>Tempo de coleta</small><b className="mono">{formatLatency(snap.durationMs)}</b></span>
-                      <span className="is-wide"><small>Fonte atualizada</small><b className="mono">{formatDateTime(snap.sourceUpdatedAt)}</b></span>
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
-            <footer className="table-footer">
-              <span className="muted">Mostrando {Math.min(visibleSnapshots, snapshots.length)} de {fmtInt(snapshotsQuery.data?.total ?? snapshots.length)} coletas concluídas · {first ? `primeira em ${formatDateTime(first.collectedAt)}` : ''}</span>
-              {visibleSnapshots < snapshots.length ? (
-                <button type="button" className="btn btn-secondary btn-sm" onClick={() => setVisibleSnapshots((value) => value + 30)}>
-                  <RefreshCw size={13} /> Ver mais coletas
-                </button>
-              ) : null}
-            </footer>
-          </>
-        )}
-      </Panel>
-
       <footer className="page-footnote">
-        <span><strong>Fonte:</strong> Light · totalizador do estado (RJ) para os indicadores e listas por município/bairro para os detalhes. Cada linha representa uma consulta bem-sucedida às três APIs.</span>
-        <span><strong>Duração da coleta:</strong> tempo total para baixar e gravar as três fontes (normalmente menos de 1 segundo). O horário “Fonte atualizada” é o informado pela Light e pode ficar alguns minutos atrás do horário da coleta.</span>
+        <span><strong>Fonte:</strong> Light · totalizador do estado (RJ) para os indicadores e listas por município/bairro para os detalhes. Cada ponto dos gráficos é uma coleta concluída pelo Monitor Light.</span>
+        <span><strong>Coletas registradas e execuções do coletor:</strong> a lista completa, com horário, duração, gatilho e falhas, fica em <Link to="/sistema" className="text-link">Fontes e coleta <ArrowRight size={13} /></Link>.</span>
       </footer>
     </div>
   );
