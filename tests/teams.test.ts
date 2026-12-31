@@ -46,11 +46,15 @@ describe('ordenação de equipes', () => {
   it('ordena por ocorrências agora, clientes agora e ocorrências no histórico', () => {
     expect(sortTeams(teams, 'currentOccurrences', 'desc').map((t) => t.team)).toEqual(['V03836', 'V00251', 'V42161', 'V00300', 'V01000']);
     expect(sortTeams(teams, 'currentAffected', 'desc').map((t) => t.team)).toEqual(['V42161', 'V00251', 'V03836', 'V00300', 'V01000']);
-    expect(sortTeams(teams, 'totalOccurrences', 'desc').map((t) => t.team)).toEqual(['V00300', 'V01000', 'V03836', 'V00251', 'V42161']);
+    expect(sortTeams(teams, 'totalOccurrences', 'desc').map((t) => t.team)).toEqual(['V03836', 'V00251', 'V42161', 'V00300', 'V01000']);
   });
 
-  it('inverte o sentido da métrica e desempata pelas ativas, ocorrências agora e código', () => {
-    expect(sortTeams(teams, 'currentAffected', 'asc').map((t) => t.team)).toEqual(['V00300', 'V01000', 'V03836', 'V00251', 'V42161']);
+  it('mantém equipes em campo sempre no topo, mesmo com ordem crescente', () => {
+    expect(sortTeams(teams, 'totalOccurrences', 'asc').map((t) => t.team)).toEqual(['V42161', 'V00251', 'V03836', 'V01000', 'V00300']);
+    expect(sortTeams(teams, 'currentAffected', 'asc').map((t) => t.team)).toEqual(['V03836', 'V00251', 'V42161', 'V00300', 'V01000']);
+  });
+
+  it('inverte o sentido da métrica dentro de cada grupo e desempata pelas ocorrências agora e código', () => {
     // Empate em 7 ocorrências agora: V03836 (8 no histórico) antes de V00251 (7 no histórico).
     expect(sortTeams(teams, 'currentOccurrences', 'desc').slice(0, 2).map((t) => t.team)).toEqual(['V03836', 'V00251']);
   });
@@ -73,8 +77,8 @@ describe('ordenação de bairros por onde a equipe passou', () => {
     place({ neighborhood: 'BOTAFOGO', occurrences: 2, currentOccurrences: 0, lastSeenAt: '2026-12-31T19:48:00.000Z', firstSeenAt: '2026-12-31T18:14:00.000Z' }),
   ];
 
-  it('ordena por ocorrências (padrão) e por registro mais recente', () => {
-    expect(sortTeamPlaces(places, 'occurrences').map((p) => p.neighborhood)).toEqual(['CERAMICA', 'BOTAFOGO', 'CENTRO']);
+  it('ordena por ocorrências (padrão) e por registro mais recente, com bairros em atuação ativa sempre no topo', () => {
+    expect(sortTeamPlaces(places, 'occurrences').map((p) => p.neighborhood)).toEqual(['CERAMICA', 'CENTRO', 'BOTAFOGO']);
     expect(sortTeamPlaces(places, 'recent').map((p) => p.neighborhood)).toEqual(['CERAMICA', 'CENTRO', 'BOTAFOGO']);
     expect(places.map((p) => p.neighborhood)).toEqual(['CENTRO', 'CERAMICA', 'BOTAFOGO']);
   });

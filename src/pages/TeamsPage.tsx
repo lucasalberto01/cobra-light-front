@@ -866,7 +866,7 @@ function TeamDetailContent({
         {tab === 'occurrences' ? (
           occurrences.length ? (
             <div className="team-history-grid">
-              {occurrences.map((occ) => (
+              {[...occurrences].sort((a, b) => Number(b.active) - Number(a.active)).map((occ) => (
                 <button type="button" key={occ.number} className="team-history-card" onClick={() => onOccurrence(occ.number)}>
                   <span className="team-history-head">
                     <span className="mono team-history-number">#{occ.number}</span>

@@ -22,12 +22,15 @@ export function teamSortMeta(key: TeamSortKey): TeamSortOption {
 }
 
 /**
- * Ordena pela métrica escolhida, no sentido pedido. Empates ficam com as equipes
- * ativas primeiro, depois mais ocorrências agora, mais histórico e código.
+ * Equipes em campo agora ficam sempre no topo, em qualquer métrica ou sentido.
+ * Dentro de cada grupo, ordena pela métrica escolhida; empates seguem por mais
+ * ocorrências agora, mais histórico e código.
  */
 export function sortTeams(teams: TeamSummary[], sortKey: TeamSortKey, sortDir: TeamSortDir): TeamSummary[] {
   const factor = sortDir === 'desc' ? -1 : 1;
   return [...teams].sort((a, b) => {
+    const presence = Number(b.active) - Number(a.active);
+    if (presence !== 0) return presence;
     const primary = (a[sortKey] - b[sortKey]) * factor;
     if (primary !== 0) return primary;
     return (
@@ -41,9 +44,14 @@ export function sortTeams(teams: TeamSummary[], sortKey: TeamSortKey, sortDir: T
 
 export type PlaceSortMode = 'occurrences' | 'recent';
 
-/** Bairros por onde a equipe passou: mais ocorrências primeiro ou registro mais recente primeiro. */
+/**
+ * Bairros por onde a equipe passou: os que têm ocorrência ativa ficam sempre no topo;
+ * depois, mais ocorrências primeiro ou registro mais recente primeiro.
+ */
 export function sortTeamPlaces(places: TeamPlace[], mode: PlaceSortMode): TeamPlace[] {
   return [...places].sort((a, b) => {
+    const presence = Number(b.currentOccurrences > 0) - Number(a.currentOccurrences > 0);
+    if (presence !== 0) return presence;
     if (mode === 'recent') {
       return b.lastSeenAt.localeCompare(a.lastSeenAt) || b.occurrences - a.occurrences || a.neighborhood.localeCompare(b.neighborhood);
     }
