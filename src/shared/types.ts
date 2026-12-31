@@ -18,6 +18,37 @@ export interface Snapshot {
   durationMs: number;
 }
 
+export type SnapshotChangeStatus = 'baseline' | 'changed' | 'unchanged';
+
+export interface SnapshotOption {
+  id: number;
+  collectedAt: string;
+  sourceUpdatedAt: string | null;
+  customersAffected: number;
+  occurrencesCount: number;
+  teamsCount: number;
+  chi: number;
+  pctWithPower: number;
+  durationMs: number;
+  changeStatus: SnapshotChangeStatus;
+  eventCount: number;
+}
+
+export interface SnapshotChangeStats {
+  baselineCount: number;
+  changedCount: number;
+  unchangedCount: number;
+  avgChangeIntervalSeconds: number | null;
+  lastChangedSnapshotId: number | null;
+  lastChangedAt: string | null;
+}
+
+export interface SnapshotsResponse {
+  items: SnapshotOption[];
+  total: number;
+  changeStats: SnapshotChangeStats;
+}
+
 export interface SeriesPoint {
   snapshotId: number;
   t: string;

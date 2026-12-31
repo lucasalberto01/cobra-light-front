@@ -12,20 +12,22 @@ import { EmptyState, ErrorState, PanelSkeleton } from '@/components/Feedback';
 import { apiGet, QUERY_KEYS } from '@/lib/api';
 import { fmtCompact, fmtDec, fmtDuration, fmtInt, formatDateTime, formatHM, formatLatency, formatRelative } from '@/lib/format';
 import { useNow } from '@/lib/hooks';
-import type { SeriesResponse, Snapshot } from '@shared/types';
+import type { SeriesResponse, SnapshotsResponse, SnapshotOption, SnapshotChangeStatus } from '@shared/types';
 
 type RangeKey = '1h' | '6h' | '12h' | '24h' | '7d' | '30d' | 'all';
 
-interface SnapshotOption {
-  id: number;
-  collectedAt: string;
-  sourceUpdatedAt: string | null;
-  customersAffected: number;
-  occurrencesCount: number;
-  teamsCount: number;
-  chi: number;
-  pctWithPower: number;
-  durationMs: number;
+const CHANGE_LABEL: Record<SnapshotChangeStatus, string> = {
+  baseline: 'Linha de base',
+  changed: 'Mudou',
+  unchanged: 'Igual à anterior',
+};
+
+function changeTitle(snap: SnapshotOption): string {
+  if (snap.changeStatus === 'baseline') return 'Primeira coleta do histórico; serve de base para as próximas.';
+  if (snap.changeStatus === 'unchanged') return 'Os dados repetem os da coleta anterior — nenhuma mudança detectada.';
+  return snap.eventCount
+    ? `${snap.eventCount} mudança${snap.eventCount === 1 ? '' : 's'} detectada${snap.eventCount === 1 ? '' : 's'} em relação à coleta anterior.`
+    : 'Indicadores diferentes da coleta anterior.';
 }
 
 const RANGE_OPTIONS: Array<{ value: RangeKey; label: string }> = [
@@ -65,7 +67,7 @@ export function HistoryPage() {
   });
   const snapshotsQuery = useQuery({
     queryKey: QUERY_KEYS.snapshots,
-    queryFn: () => apiGet<{ items: SnapshotOption[]; total: number }>('/api/snapshots', { limit: 1000 }),
+    queryFn: () => apiGet<SnapshotsResponse>('/api/snapshots', { limit: 1000 }),
     refetchInterval: 30_000,
   });
 
@@ -195,6 +197,7 @@ export function HistoryPage() {
   }, [points, isLong]);
 
   const snapshots = snapshotsQuery.data?.items ?? [];
+  const changeStats = snapshotsQuery.data?.changeStats;
   const ascending = useMemo(() => [...snapshots].sort((a, b) => a.id - b.id), [snapshots]);
   const previousMap = useMemo(() => {
     const map = new Map<number, SnapshotOption>();
@@ -321,6 +324,31 @@ export function HistoryPage() {
         )}
       </Panel>
 
+      {changeStats ? (
+        <div className="snapshot-change-summary panel" aria-label="Resumo de mudanças entre coletas">
+          <div className="snapshot-change-stat">
+            <span>Coletas que mudaram</span>
+            <strong className="mono">{fmtInt(changeStats.changedCount)} <small>de {fmtInt(snapshotsQuery.data?.total ?? 0)}</small></strong>
+            <p>com mudanças detectadas em relação à coleta anterior</p>
+          </div>
+          <div className="snapshot-change-stat">
+            <span>Coletas iguais</span>
+            <strong className="mono">{fmtInt(changeStats.unchangedCount)}</strong>
+            <p>repetiram os mesmos dados da coleta anterior</p>
+          </div>
+          <div className="snapshot-change-stat is-accent">
+            <span>Tempo médio para mudar</span>
+            <strong className="mono">{changeStats.avgChangeIntervalSeconds === null ? '—' : fmtDuration(changeStats.avgChangeIntervalSeconds)}</strong>
+            <p>intervalo médio entre coletas em que os dados realmente mudaram</p>
+          </div>
+          <div className="snapshot-change-stat">
+            <span>Última mudança</span>
+            <strong className="mono">{changeStats.lastChangedSnapshotId ? `#${changeStats.lastChangedSnapshotId}` : '—'}</strong>
+            <p>{changeStats.lastChangedAt ? `${formatDateTime(changeStats.lastChangedAt)} · ${formatRelative(changeStats.lastChangedAt, now)}` : 'sem mudanças desde a linha de base'}</p>
+          </div>
+        </div>
+      ) : null}
+
       <Panel
         title="Coletas registradas"
         subtitle="Registro cronológico das fotografias, com a variação de cada indicador em relação à coleta imediatamente anterior"
@@ -358,7 +386,13 @@ export function HistoryPage() {
                     const prev = previousMap.get(snap.id);
                     return (
                       <tr key={snap.id}>
-                        <td><span className="snapshot-id mono">#{snap.id}</span>{!prev ? <span className="base-tag">linha de base</span> : null}</td>
+                        <td>
+                          <span className="snapshot-id mono">#{snap.id}</span>
+                          <span className={`snapshot-change-tag is-${snap.changeStatus}`} title={changeTitle(snap)}>
+                            {CHANGE_LABEL[snap.changeStatus]}
+                            {snap.changeStatus === 'changed' && snap.eventCount ? ` · ${snap.eventCount}` : ''}
+                          </span>
+                        </td>
                         <td className="mono">{formatDateTime(snap.collectedAt)}</td>
                         <td className="mono muted">{formatDateTime(snap.sourceUpdatedAt)}</td>
                         <td className="align-right mono"><strong>{fmtInt(snap.customersAffected)}</strong></td>
@@ -395,7 +429,10 @@ export function HistoryPage() {
                     <div className="mobile-card-head">
                       <div className="mobile-card-title">
                         <strong className="mono snapshot-id">#{snap.id}</strong>
-                        {!prev ? <span className="base-tag">linha de base</span> : <span>Coleta registrada</span>}
+                        <span className={`snapshot-change-tag is-${snap.changeStatus}`} title={changeTitle(snap)}>
+                          {CHANGE_LABEL[snap.changeStatus]}
+                          {snap.changeStatus === 'changed' && snap.eventCount ? ` · ${snap.eventCount} evento${snap.eventCount === 1 ? '' : 's'}` : ''}
+                        </span>
                       </div>
                       <time className="mono mobile-card-date" dateTime={snap.collectedAt}>{formatDateTime(snap.collectedAt)}</time>
                     </div>
