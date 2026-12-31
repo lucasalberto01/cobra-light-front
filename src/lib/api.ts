@@ -83,7 +83,8 @@ export const QUERY_KEYS = {
   occurrences: (params: Record<string, unknown>) => ['occurrences', params] as const,
   occurrence: (number: string, snapshotId?: number | null) => ['occurrence', number, snapshotId ?? 'latest'] as const,
   events: (params: Record<string, unknown>) => ['events', params] as const,
-  teams: ['teams'] as const,
+  teams: (filters: { municipality?: string; neighborhood?: string } = {}) =>
+    ['teams', filters.municipality ?? '', filters.neighborhood ?? ''] as const,
   team: (team: string) => ['team', team] as const,
   diff: (fromId?: number | null, toId?: number | null) => ['diff', fromId ?? 'auto', toId ?? 'latest'] as const,
   snapshots: ['snapshots'] as const,

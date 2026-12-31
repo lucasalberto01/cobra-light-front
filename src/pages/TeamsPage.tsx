@@ -55,10 +55,22 @@ export function TeamsPage() {
   const [listFilter, setListFilter] = useState<ListFilter>('active');
   const [visibleCount, setVisibleCount] = useState(60);
   const [selectedOccurrence, setSelectedOccurrence] = useState<string | null>(null);
+  const filterMunicipality = searchParams.get('municipality') ?? '';
+  const filterNeighborhood = searchParams.get('neighborhood') ?? '';
+  const hasRegionFilter = Boolean(filterMunicipality || filterNeighborhood);
+  const filterLabel = filterNeighborhood
+    ? prettyName(filterNeighborhood.split('|').pop() ?? filterNeighborhood)
+    : filterMunicipality
+      ? prettyName(filterMunicipality)
+      : null;
 
   const teamsQuery = useQuery({
-    queryKey: QUERY_KEYS.teams,
-    queryFn: () => apiGet<TeamsResponse>('/api/teams'),
+    queryKey: QUERY_KEYS.teams({ municipality: filterMunicipality || undefined, neighborhood: filterNeighborhood || undefined }),
+    queryFn: () =>
+      apiGet<TeamsResponse>('/api/teams', {
+        municipality: filterMunicipality || undefined,
+        neighborhood: filterNeighborhood || undefined,
+      }),
     refetchInterval: 30_000,
   });
   const data = teamsQuery.data;
@@ -93,6 +105,17 @@ export function TeamsPage() {
     }
   }
 
+  function clearRegionFilter() {
+    const next = new URLSearchParams(searchParams);
+    next.delete('municipality');
+    next.delete('neighborhood');
+    next.delete('team');
+    setQuery('');
+    setListFilter('active');
+    setVisibleCount(60);
+    setSearchParams(next, { replace: true });
+  }
+
   return (
     <div className="page-stack teams-page">
       <PageHeader
@@ -105,6 +128,17 @@ export function TeamsPage() {
         }
       />
 
+      {hasRegionFilter ? (
+        <div className="teams-filter-bar panel">
+          <span className="teams-filter-copy">
+            <MapPin size={15} aria-hidden="true" /> Mostrando equipes atuando agora em <strong>{filterLabel}</strong>
+          </span>
+          <button type="button" className="filter-chip" onClick={clearRegionFilter} title="Remover filtro de região">
+            Limpar filtro de região <X size={12} aria-hidden="true" />
+          </button>
+        </div>
+      ) : null}
+
       {teamsQuery.isLoading ? (
         <Panel><PanelSkeleton rows={9} height={560} /></Panel>
       ) : teamsQuery.isError || !data ? (
@@ -115,9 +149,9 @@ export function TeamsPage() {
             <article className="mini-stat panel">
               <span className="mini-stat-icon accent-brand"><HardHat size={16} /></span>
               <div>
-                <span className="mini-stat-label">Equipes ativas agora</span>
+                <span className="mini-stat-label">{hasRegionFilter ? 'Equipes ativas na região' : 'Equipes ativas agora'}</span>
                 <strong className="mini-stat-value mono">{fmtInt(data.totals.activeTeams)}</strong>
-                <span className="mini-stat-sub">de {fmtInt(data.totals.teams)} já vistas no histórico</span>
+                <span className="mini-stat-sub">{hasRegionFilter ? `atuando em ${filterLabel} agora` : `de ${fmtInt(data.totals.teams)} já vistas no histórico`}</span>
               </div>
             </article>
             <article className="mini-stat panel">
@@ -139,22 +173,41 @@ export function TeamsPage() {
             <article className="mini-stat panel">
               <span className="mini-stat-icon accent-amber"><History size={16} /></span>
               <div>
-                <span className="mini-stat-label">Equipes no histórico</span>
+                <span className="mini-stat-label">{hasRegionFilter ? 'Equipes no recorte' : 'Equipes no histórico'}</span>
                 <strong className="mini-stat-value mono">{fmtInt(data.totals.teams)}</strong>
-                <span className="mini-stat-sub">considerando todas as coletas guardadas</span>
+                <span className="mini-stat-sub">{hasRegionFilter ? 'com ocorrências ativas nesta região' : 'considerando todas as coletas guardadas'}</span>
               </div>
             </article>
           </div>
 
           {teams.length === 0 ? (
             <div className="panel">
-              <EmptyState title="Nenhuma equipe registrada" description="As equipes aparecem aqui assim que a fonte da Light informar equipes nas ocorrências." icon={<HardHat size={22} />} />
+              <EmptyState
+                title={hasRegionFilter ? 'Nenhuma equipe atuando nesta região agora' : 'Nenhuma equipe registrada'}
+                description={
+                  hasRegionFilter
+                    ? `Não há equipes com ocorrências ativas em ${filterLabel} nesta coleta. Limpe o filtro para ver todas as equipes.`
+                    : 'As equipes aparecem aqui assim que a fonte da Light informar equipes nas ocorrências.'
+                }
+                icon={<HardHat size={22} />}
+                action={
+                  hasRegionFilter ? (
+                    <button type="button" className="btn btn-secondary btn-sm" onClick={clearRegionFilter}>
+                      <X size={13} /> Limpar filtro de região
+                    </button>
+                  ) : undefined
+                }
+              />
             </div>
           ) : (
             <div className="teams-layout">
               <Panel
                 title="Equipes em campo"
-                subtitle={`${fmtInt(data.totals.activeTeams)} ativas agora · ${fmtInt(data.totals.teams)} no histórico`}
+                subtitle={
+                  hasRegionFilter
+                    ? `${fmtInt(data.totals.activeTeams)} atuando em ${filterLabel} agora · indicadores de cada equipe são globais`
+                    : `${fmtInt(data.totals.activeTeams)} ativas agora · ${fmtInt(data.totals.teams)} no histórico`
+                }
                 icon={<HardHat size={16} />}
                 bodyClassName="team-list-body"
               >

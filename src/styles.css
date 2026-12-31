@@ -1791,3 +1791,19 @@ button.mobile-card:active { border-color: rgba(197, 242, 77, 0.24); }
   .team-kpi strong { font-size: 20px; }
   .team-history-times > span { grid-template-columns: 16px 90px minmax(0, 1fr); }
 }
+
+/* Links de ocorrências/equipes no painel da região e filtro de equipes por região */
+.region-metric-link { display: inline-flex; align-items: center; gap: 4px; color: #dcff8a; text-decoration: underline; text-decoration-color: rgba(197, 242, 77, 0.34); text-underline-offset: 3px; transition: color 0.15s, text-decoration-color 0.15s; }
+.region-metric-link svg { flex-shrink: 0; color: var(--brand); opacity: 0.85; }
+.region-metric-link:hover { color: var(--brand-strong); text-decoration-color: currentColor; }
+.teams-filter-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 10px 14px; border-color: rgba(197, 242, 77, 0.2); background: rgba(197, 242, 77, 0.045); }
+.teams-filter-copy { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; color: var(--text-2); font-size: 12px; line-height: 1.45; }
+.teams-filter-copy svg { flex-shrink: 0; color: var(--brand); }
+.teams-filter-copy strong { color: #e6fcae; font-weight: 650; }
+
+@media (max-width: 760px) {
+  .region-metric a.region-metric-link { min-height: 32px; font-size: 16px; gap: 3px; }
+  .teams-filter-bar { padding: 10px 12px; align-items: flex-start; }
+  .teams-filter-copy { flex: 1 1 200px; font-size: 12.5px; }
+  .teams-filter-bar .filter-chip { height: 36px; }
+}

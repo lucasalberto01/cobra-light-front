@@ -52,6 +52,7 @@ A tela **Equipes** (`/equipes`) lista todas as equipes encontradas nas coletas, 
 
 - **Resumo:** ocorrências ativas, clientes sem energia agora, tempo médio em ocorrência, total de ocorrências atendidas, bairros/municípios por onde passou, entradas e saídas.
 - **Ativas agora:** ocorrências da coleta atual com a equipe, com atalho para o drawer de detalhes.
+- **Filtro por região:** a tela aceita `?municipality=&neighborhood=` (usado pelos links do painel de bairro/município no mapa) e mostra apenas as equipes com atuação atual no recorte, com um chip para limpar o filtro. Os indicadores de cada equipe continuam globais.
 - **Lugares por onde passou:** mapa dos bairros visitados colorido pelo número de atuações da equipe no histórico, ao lado de uma lista com última atuação e quantas ocorrências seguem ativas.
 - **Histórico de ocorrências atendidas:** cada ocorrência que a equipe atendeu, com clientes, duração, coletas acompanhadas, número de entradas, hora de entrada, hora de saída e equipe na última coleta.
 - **Entradas e saídas:** linha cronológica de quando a equipe entrou ou saiu de cada ocorrência. A saída é detectada quando a equipe deixa de aparecer na ocorrência ou quando a ocorrência sai da lista ativa; o tempo médio usa a duração informada na última coleta em que a equipe estava na ocorrência.
@@ -64,7 +65,7 @@ Na **Visão geral**, o painel **Mudanças recentes** fica logo abaixo dos indica
 - **Barra de atualização sempre visível** no topo do conteúdo mobile, com última coleta, próxima coleta e aviso de offline.
 - **Toque confortável:** botões e campos com pelo menos 40–44 px, entradas com 16 px (evita zoom automático no iOS), área segura de iPhone (`env(safe-area-inset-bottom)`).
 - **Tabelas em cartões:** Municípios/Bairros, Ocorrências, Histórico e as maiores ocorrências da Visão geral viram cartões compactos com os mesmos dados, ordenação e paginação. Tabelas administrativas da tela Sistema continuam com rolagem horizontal.
-- **Filtros de Ocorrências** abrem em folha inferior no celular; **detalhes do bairro no mapa** também viram folha inferior, e o mapa tem botão de tela cheia.
+- **Filtros de Ocorrências** abrem em folha inferior no celular; **detalhes do bairro no mapa** também viram folha inferior, e o mapa tem botão de tela cheia. No painel da região, os números de **Ocorrências** e **Equipes** são links diretos para `/ocorrencias` e `/equipes` já filtrados pelo bairro/município.
 - **PWA instalável:** manifest, ícones 192/512/maskable, `apple-touch-icon`, modo `standalone` e service worker (template em `pwa/` → gerado em `dist/sw.js`).
 - **Funciona offline com os últimos dados:** arquivos do app ficam em cache; chamadas `GET /api/*` usam rede primeiro e cache como reserva (o SSE `/api/stream` nunca é cacheado). Um aviso claro indica “Sem conexão · exibindo os últimos dados salvos”. Ao voltar a conexão, os dados são atualizados automaticamente.
 - **Atualização do app:** cada build gera um hash de cache; quando uma nova versão é publicada, o service worker é trocado e a aba aberta recarrega uma vez.

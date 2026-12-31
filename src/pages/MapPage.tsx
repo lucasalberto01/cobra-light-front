@@ -463,6 +463,14 @@ function RegionPanel({
 }) {
   const region = detail.region;
   const compare = detail.compareSnapshot;
+  const occurrencesHref =
+    level === 'municipality'
+      ? `/ocorrencias?municipality=${encodeURIComponent(region.key)}`
+      : `/ocorrencias?municipality=${encodeURIComponent(region.municipalityKey ?? '')}&neighborhood=${encodeURIComponent(region.key)}`;
+  const teamsHref =
+    level === 'municipality'
+      ? `/equipes?municipality=${encodeURIComponent(region.municipalityKey ?? region.key)}`
+      : `/equipes?municipality=${encodeURIComponent(region.municipalityKey ?? '')}&neighborhood=${encodeURIComponent(region.key)}`;
   return (
     <div className="region-panel">
       <span className="region-sheet-handle" aria-hidden="true" />
@@ -510,12 +518,20 @@ function RegionPanel({
         <div className="region-metrics-grid">
           <div className="region-metric">
             <span><Siren size={13} /> Ocorrências</span>
-            <strong className="mono">{fmtInt(region.occurrences)}</strong>
+            <strong className="mono">
+              <Link to={occurrencesHref} className="region-metric-link" title={`Ver as ${fmtInt(region.occurrences)} ocorrências de ${prettyName(region.name)}`}>
+                {fmtInt(region.occurrences)} <ArrowRight size={13} aria-hidden="true" />
+              </Link>
+            </strong>
             {region.delta ? <DeltaChip value={region.delta.occurrences} higherIsBetter={false} size="sm" /> : null}
           </div>
           <div className="region-metric">
             <span><Users size={13} /> Equipes</span>
-            <strong className="mono">{fmtInt(region.teams)}</strong>
+            <strong className="mono">
+              <Link to={teamsHref} className="region-metric-link" title={`Ver as ${fmtInt(region.teams)} equipes de ${prettyName(region.name)}`}>
+                {fmtInt(region.teams)} <ArrowRight size={13} aria-hidden="true" />
+              </Link>
+            </strong>
             {region.delta ? <DeltaChip value={region.delta.teams} higherIsBetter size="sm" /> : null}
           </div>
           <div className="region-metric">
@@ -557,10 +573,7 @@ function RegionPanel({
         <div className="region-panel-section">
           <div className="region-occurrences-head">
             <h3><Siren size={14} /> Ocorrências nesta região <span className="count-pill">{detail.occurrences.length}{detail.occurrences.length >= 50 ? '+' : ''}</span></h3>
-            <Link
-              to={level === 'municipality' ? `/ocorrencias?municipality=${encodeURIComponent(region.key)}` : `/ocorrencias?municipality=${encodeURIComponent(region.municipalityKey ?? '')}&neighborhood=${encodeURIComponent(region.key)}`}
-              className="text-link"
-            >
+            <Link to={occurrencesHref} className="text-link">
               Ver todas <ArrowRight size={13} />
             </Link>
           </div>
@@ -580,10 +593,7 @@ function RegionPanel({
                 </button>
               ))}
               {detail.occurrences.length > 8 ? (
-                <Link
-                  to={level === 'municipality' ? `/ocorrencias?municipality=${encodeURIComponent(region.key)}` : `/ocorrencias?municipality=${encodeURIComponent(region.municipalityKey ?? '')}&neighborhood=${encodeURIComponent(region.key)}`}
-                  className="region-occ-more"
-                >
+                <Link to={occurrencesHref} className="region-occ-more">
                   + {fmtInt(detail.occurrences.length - 8)} ocorrências nesta região — abrir no explorador <ArrowRight size={13} />
                 </Link>
               ) : null}
