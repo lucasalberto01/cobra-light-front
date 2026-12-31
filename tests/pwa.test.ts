@@ -13,7 +13,7 @@ function pngSize(file: string): { width: number; height: number } {
 
 describe('PWA do Cobra Light', () => {
   it('tem manifest instalável com nome, cores, escopo e modo standalone', () => {
-    const manifest = JSON.parse(fs.readFileSync(path.join(root, 'public', 'manifest.webmanifest'), 'utf8'));
+    const manifest = JSON.parse(fs.readFileSync(path.join(root, 'public', 'manifest.json'), 'utf8'));
     expect(manifest.name).toContain('Cobra Light');
     expect(manifest.short_name).toBe('Cobra Light');
     expect(manifest.start_url).toBe('/');
@@ -35,7 +35,7 @@ describe('PWA do Cobra Light', () => {
 
   it('index.html aponta para manifest, ícones e modo aplicativo no iPhone', () => {
     const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-    expect(html).toContain('rel="manifest" href="/manifest.webmanifest"');
+    expect(html).toContain('rel="manifest" href="/manifest.json"');
     expect(html).toContain('rel="apple-touch-icon"');
     expect(html).toContain('name="apple-mobile-web-app-capable" content="yes"');
     expect(html).toContain('name="theme-color" content="#070b11"');

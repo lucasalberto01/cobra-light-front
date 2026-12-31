@@ -165,7 +165,7 @@ cobra-light-front/
 ├── tests/                # Vitest (format + api-url + geo + pwa)
 ├── public/
 │   ├── _redirects        # fallback de SPA para hosts estáticos
-│   ├── manifest.webmanifest
+│   ├── manifest.json     # manifest PWA (extensão .json garante Content-Type application/json)
 │   └── icons/            # ícones do app (PNG 192/512/maskable, apple-touch e SVG)
 ├── pwa/sw.template.js    # template do service worker (placeholders preenchidos no build)
 ├── index.html
