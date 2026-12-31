@@ -36,6 +36,8 @@ Dashboard do **Cobra Light**, o centro de monitoramento das ocorrências emergen
 
 Recursos adicionais: atualização ao vivo por SSE, coleta manual (com cooldown), limites de impacto configuráveis, tema escuro responsivo, menu lateral no desktop e menu deslizante no mobile.
 
+**Acesso público somente leitura:** o dashboard funciona aberto para qualquer visitante. Ações administrativas (botão “Coletar agora” no topo, coleta manual e salvar configurações em **Fontes e coleta**) só aparecem/habilitam depois de informar o `ADMIN_TOKEN` do backend no campo de desbloqueio da tela Sistema. O token fica apenas no `sessionStorage` desta aba, nunca é embutido no bundle e é enviado como `Authorization: Bearer` somente às rotas administrativas.
+
 > O selo de impacto do Cobra Light é uma classificação própria baseada em clientes sem energia e não substitui o status oficial da distribuidora.
 
 ---

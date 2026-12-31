@@ -298,4 +298,5 @@ export interface SettingsResponse {
   intervalSeconds: number;
   thresholds: ImpactThresholds;
   version: string;
+  admin: { authorized: boolean; configured: boolean };
 }

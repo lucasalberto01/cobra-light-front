@@ -1,4 +1,5 @@
 import { buildUrl, normalizeBaseUrl, type QueryParamValue } from './url';
+import { adminHeader } from './admin';
 
 /**
  * URL pública do backend (cobra-light-back), definida em build-time por VITE_API_URL.
@@ -24,7 +25,7 @@ type ParamValue = QueryParamValue;
 export async function apiGet<T>(path: string, params?: Record<string, ParamValue>, signal?: AbortSignal): Promise<T> {
   let res: Response;
   try {
-    res = await fetch(apiUrl(path, params), { headers: { Accept: 'application/json' }, signal });
+    res = await fetch(apiUrl(path, params), { headers: { Accept: 'application/json', ...adminHeader() }, signal });
   } catch (error) {
     if ((error as Error).name === 'AbortError') throw error;
     throw new ApiClientError('Não foi possível falar com a API do Cobra Light. Verifique se o backend está em execução e se VITE_API_URL aponta para ele.', 0);
@@ -50,7 +51,7 @@ export async function apiSend<T>(path: string, method: 'POST' | 'PUT', body?: un
   try {
     res = await fetch(apiUrl(path), {
       method,
-      headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+      headers: { Accept: 'application/json', 'Content-Type': 'application/json', ...adminHeader() },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {

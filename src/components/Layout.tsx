@@ -23,7 +23,7 @@ import { apiGet, apiSend, apiUrl, invalidateLiveData, manualCollectState, QUERY_
 import { formatClock, formatCountdown, formatRelative } from '@/lib/format';
 import { useNow } from '@/lib/hooks';
 import { useToast } from './Toast';
-import type { SystemResponse } from '@shared/types';
+import type { SettingsResponse, SystemResponse } from '@shared/types';
 
 interface NavItem {
   to: string;
@@ -147,6 +147,12 @@ function Topbar({ system, now, onMenu }: { system: SystemResponse | undefined; n
   const location = useLocation();
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const settingsQuery = useQuery({
+    queryKey: QUERY_KEYS.settings,
+    queryFn: () => apiGet<SettingsResponse>('/api/settings'),
+    refetchInterval: 30_000,
+  });
+  const canAdmin = Boolean(settingsQuery.data?.admin?.authorized);
   const current = useMemo(() => {
     const path = location.pathname;
     if (path === '/') return ALL_ITEMS[0];
@@ -199,10 +205,12 @@ function Topbar({ system, now, onMenu }: { system: SystemResponse | undefined; n
         <span className="topbar-clock" title="Horário de Brasília">
           {formatClock(now)} <small>BRT</small>
         </span>
-        <button type="button" className="btn btn-primary btn-collect" onClick={() => collect.mutate()} disabled={busy} title="Consultar as fontes da Light agora">
-          <RefreshCw size={15} className={clsx(busy && 'spin')} />
-          <span>{busy ? 'Coletando…' : 'Coletar agora'}</span>
-        </button>
+        {canAdmin ? (
+          <button type="button" className="btn btn-primary btn-collect" onClick={() => collect.mutate()} disabled={busy} title="Consultar as fontes da Light agora">
+            <RefreshCw size={15} className={clsx(busy && 'spin')} />
+            <span>{busy ? 'Coletando…' : 'Coletar agora'}</span>
+          </button>
+        ) : null}
       </div>
     </header>
   );

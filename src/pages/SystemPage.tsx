@@ -11,11 +11,14 @@ import {
   Gauge,
   Globe2,
   HardHat,
+  KeyRound,
+  Lock,
   Map as MapIcon,
   MapPin,
   Play,
   RefreshCw,
   Save,
+  ShieldCheck,
   SlidersHorizontal,
   Timer,
   Zap,
@@ -24,6 +27,7 @@ import { PageHeader } from '@/components/PageHeader';
 import { Panel } from '@/components/Panel';
 import { EmptyState, ErrorState, PanelSkeleton, Skeleton } from '@/components/Feedback';
 import { apiGet, apiSend, apiUrl, invalidateLiveData, manualCollectState, QUERY_KEYS } from '@/lib/api';
+import { clearAdminToken, setAdminToken } from '@/lib/admin';
 import { fmtDec, fmtInt, formatBytes, formatCountdown, formatDateTime, formatHM, formatLatency, formatRelative } from '@/lib/format';
 import { useNow } from '@/lib/hooks';
 import { useToast } from '@/components/Toast';
@@ -83,6 +87,51 @@ export function SystemPage() {
   const { toast } = useToast();
   const [form, setForm] = useState<FormState | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
+  const [tokenInput, setTokenInput] = useState('');
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [authBusy, setAuthBusy] = useState(false);
+
+  const settingsQuery = useQuery({
+    queryKey: QUERY_KEYS.settings,
+    queryFn: () => apiGet<SettingsResponse>('/api/settings'),
+  });
+  const canAdmin = Boolean(settingsQuery.data?.admin?.authorized);
+  const tokenConfigured = Boolean(settingsQuery.data?.admin?.configured);
+
+  async function unlockAdmin(event: React.FormEvent) {
+    event.preventDefault();
+    if (!tokenInput.trim()) {
+      setAuthError('Informe o token administrativo.');
+      return;
+    }
+    setAuthBusy(true);
+    setAuthError(null);
+    setAdminToken(tokenInput);
+    try {
+      const result = await apiGet<SettingsResponse>('/api/settings');
+      if (result.admin.authorized) {
+        setTokenInput('');
+        invalidateLiveData(queryClient);
+        toast('success', 'Administração liberada', 'As ações administrativas valem apenas nesta aba.');
+      } else {
+        clearAdminToken();
+        setAuthError(result.admin.configured ? 'Token inválido.' : 'O backend não tem ADMIN_TOKEN configurado. Defina a variável e reinicie o serviço.');
+      }
+    } catch (error) {
+      clearAdminToken();
+      setAuthError(error instanceof Error ? error.message : 'Não foi possível validar o token.');
+    } finally {
+      setAuthBusy(false);
+    }
+  }
+
+  function lockAdmin() {
+    clearAdminToken();
+    setTokenInput('');
+    setAuthError(null);
+    invalidateLiveData(queryClient);
+    toast('info', 'Administração bloqueada', 'O painel voltou ao modo somente leitura nesta aba.');
+  }
 
   const systemQuery = useQuery({
     queryKey: QUERY_KEYS.system,
@@ -178,14 +227,62 @@ export function SystemPage() {
         }
       />
 
+      {canAdmin ? (
+        <div className="notice notice-info admin-bar">
+          <ShieldCheck size={15} />
+          <span>
+            <strong>Modo administrador ativo nesta aba.</strong> Coleta manual e alterações de configuração liberadas.
+            {tokenConfigured ? (
+              <button type="button" className="btn btn-ghost btn-sm admin-bar-btn" onClick={lockAdmin}>
+                <Lock size={13} /> Bloquear
+              </button>
+            ) : null}
+          </span>
+        </div>
+      ) : (
+        <form className="panel admin-bar admin-bar-form" onSubmit={unlockAdmin}>
+          <div className="admin-bar-copy">
+            <Lock size={15} />
+            <span>
+              <strong>Painel público somente leitura.</strong> Para coletar agora ou salvar configurações, informe o token administrativo do backend
+              {settingsQuery.data && !tokenConfigured ? ' (ADMIN_TOKEN ainda não configurado no servidor).' : '.'}
+            </span>
+          </div>
+          <div className="admin-bar-fields">
+            <div className="admin-token-field">
+              <KeyRound size={14} aria-hidden="true" />
+              <input
+                type="password"
+                value={tokenInput}
+                onChange={(event) => setTokenInput(event.target.value)}
+                placeholder="Token administrativo"
+                aria-label="Token administrativo"
+                autoComplete="off"
+                disabled={authBusy}
+              />
+            </div>
+            <button type="submit" className="btn btn-primary btn-sm" disabled={authBusy}>
+              {authBusy ? 'Validando…' : 'Desbloquear'}
+            </button>
+          </div>
+          {authError ? <p className="admin-bar-error" role="alert">{authError}</p> : null}
+        </form>
+      )}
+
       <div className="system-grid-top">
         <Panel
           title="Coletor automático"
           subtitle={collector.enabled ? 'Consultas periódicas às três APIs da Light' : 'Coletor embutido desativado neste processo'}
           icon={<RefreshCw size={16} />}
           action={
-            <button type="button" className="btn btn-primary btn-sm" onClick={() => collect.mutate()} disabled={busy || !collector.enabled} title={!collector.enabled ? 'Inicie a API sem DISABLE_COLLECTOR ou use npm run collect' : 'Consultar as fontes agora'}>
-              <Play size={13} /> {busy ? 'Coletando…' : 'Coletar agora'}
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              onClick={() => collect.mutate()}
+              disabled={busy || !collector.enabled || !canAdmin}
+              title={!canAdmin ? 'Somente leitura: desbloqueie a administração com o token para coletar manualmente' : !collector.enabled ? 'Inicie a API sem DISABLE_COLLECTOR ou use npm run collect' : 'Consultar as fontes agora'}
+            >
+              {canAdmin ? <Play size={13} /> : <Lock size={13} />} {busy ? 'Coletando…' : 'Coletar agora'}
             </button>
           }
           bodyClassName="collector-body"
@@ -342,8 +439,8 @@ export function SystemPage() {
               ) : null}
 
               <div className="settings-actions">
-                <button type="submit" className="btn btn-primary" disabled={save.isPending}>
-                  <Save size={15} /> {save.isPending ? 'Salvando…' : 'Salvar configurações'}
+                <button type="submit" className="btn btn-primary" disabled={save.isPending || !canAdmin} title={!canAdmin ? 'Somente leitura: desbloqueie a administração para salvar' : undefined}>
+                  {canAdmin ? <Save size={15} /> : <Lock size={15} />} {save.isPending ? 'Salvando…' : canAdmin ? 'Salvar configurações' : 'Salvar (bloqueado)'}
                 </button>
                 <button type="button" className="btn btn-ghost" onClick={resetDefaults} disabled={save.isPending}>Restaurar padrões</button>
                 <span className="settings-saved"><CircleCheck size={13} /> Versão {data.latest ? `da API ${'1.0.0'}` : '1.0.0'} · valores atuais: {data.intervalSeconds}s · {data.thresholds.attention}/{data.thresholds.high}/{data.thresholds.critical}/{data.thresholds.extreme}</span>
