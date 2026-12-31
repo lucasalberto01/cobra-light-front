@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import clsx from 'clsx';
 import {
@@ -167,7 +166,6 @@ export function TimelinePage() {
                   icon={<ListTree size={24} />}
                   title="Linha de base registrada — nenhuma mudança ainda"
                   description="A primeira coleta é a referência. Quando a próxima coleta detectar novas ocorrências, encerramentos, mudanças de situação, clientes ou equipes, cada mudança aparece aqui em ordem cronológica. Você também pode usar “Coletar agora” no topo da tela."
-                  action={<Link to="/comparador" className="btn btn-secondary btn-sm"><ArrowRight size={14} /> Abrir comparador</Link>}
                 />
               )}
             </Panel>
@@ -236,7 +234,6 @@ export function TimelinePage() {
             <p className="rail-note">
               Os eventos comparam coletas <b>consecutivas</b>. Se algo mudar e voltar ao estado anterior entre duas coletas, não aparece aqui. As APIs da Light informam o horário de atualização da fonte, mas não o instante exato de cada mudança.
             </p>
-            <Link to="/comparador" className="btn btn-secondary btn-sm btn-block"><ArrowRight size={14} /> Comparar duas coletas</Link>
           </Panel>
         </aside>
       </div>

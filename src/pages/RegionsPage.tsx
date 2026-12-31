@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Building2, GitCompare, Layers, Map as MapIcon, MapPin, TrendingUp, Users, Zap } from 'lucide-react';
+import { Building2, Layers, Map as MapIcon, MapPin, TrendingUp, Users, Zap } from 'lucide-react';
 import { PageHeader } from '@/components/PageHeader';
 import { Panel } from '@/components/Panel';
 import { RegionTable } from '@/components/RegionTable';
@@ -140,7 +140,6 @@ export function RegionsPage({ level }: { level: 'municipality' | 'neighborhood' 
 
       {!prev ? (
         <div className="notice notice-info notice-block">
-          <GitCompare size={16} />
           <span><strong>Primeira coleta é a linha de base.</strong> As colunas de variação e os destaques de melhora/piora aparecem após a próxima coleta automática{data.snapshot && data.snapshot.id === 1 ? '' : ' com base nas coletas já registradas'}.</span>
         </div>
       ) : stats.biggestDrop ? (
@@ -150,7 +149,6 @@ export function RegionsPage({ level }: { level: 'municipality' | 'neighborhood' 
           {level === 'neighborhood' && stats.biggestDrop.municipality ? <span className="muted">· {prettyName(stats.biggestDrop.municipality)}</span> : null}
           <DeltaChip value={stats.biggestDrop.delta?.affected} higherIsBetter={false} size="sm" />
           <span className="muted">clientes sem energia · agora {fmtInt(stats.biggestDrop.affected)}</span>
-          <Link to={`/comparador`} className="text-link recovery-link">Ver comparador completo</Link>
         </div>
       ) : null}
 

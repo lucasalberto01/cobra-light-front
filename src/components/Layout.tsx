@@ -9,7 +9,6 @@ import {
   Clock3,
   Database,
   Download,
-  GitCompare,
   HardHat,
   LayoutDashboard,
   ListTree,
@@ -56,7 +55,6 @@ const NAV_SECTIONS: Array<{ title: string; items: NavItem[] }> = [
     title: 'Inteligência',
     items: [
       { to: '/historico', label: 'Histórico', icon: Activity, hint: 'Séries temporais e coletas' },
-      { to: '/comparador', label: 'Comparador', icon: GitCompare, hint: 'Diff entre duas coletas' },
       { to: '/timeline', label: 'Linha do tempo', icon: ListTree, hint: 'Mudanças de melhora e piora' },
     ],
   },

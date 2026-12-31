@@ -1,8 +1,7 @@
 import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import type { EChartsOption } from 'echarts';
-import { Activity, CalendarRange, CheckCircle2, Clock3, Database, GitCompare, History, RefreshCw, Timer, TrendingUp } from 'lucide-react';
+import { Activity, CalendarRange, CheckCircle2, Clock3, Database, History, RefreshCw, Timer, TrendingUp } from 'lucide-react';
 import { PageHeader } from '@/components/PageHeader';
 import { Panel } from '@/components/Panel';
 import { Chart, areaGradient, CHART_COLORS, CHART_FONT, TIME_AXIS_BASE, TOOLTIP_BASE, VALUE_AXIS_BASE } from '@/components/Chart';
@@ -353,7 +352,6 @@ export function HistoryPage() {
         title="Coletas registradas"
         subtitle="Registro cronológico das fotografias, com a variação de cada indicador em relação à coleta imediatamente anterior"
         icon={<Database size={16} />}
-        action={<Link to="/comparador" className="btn btn-secondary btn-sm"><GitCompare size={14} /> Abrir comparador</Link>}
         flush
         bodyClassName="history-table-body"
       >
@@ -378,7 +376,6 @@ export function HistoryPage() {
                     <th className="align-right">Equipes</th>
                     <th className="align-right">CHI</th>
                     <th className="align-right">Tempo de coleta</th>
-                    <th><span className="sr-only">Comparar</span></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -406,15 +403,6 @@ export function HistoryPage() {
                         <td className="align-right mono">{fmtInt(snap.teamsCount)}</td>
                         <td className="align-right mono">{fmtDec(snap.chi, 1)}</td>
                         <td className="align-right mono">{formatLatency(snap.durationMs)}</td>
-                        <td className="align-right">
-                          {prev ? (
-                            <Link to={`/comparador?from=${prev.id}&to=${snap.id}`} className="btn btn-ghost btn-sm" title={`Comparar coleta #${prev.id} com #${snap.id}`}>
-                              <GitCompare size={14} /> comparar
-                            </Link>
-                          ) : (
-                            <span className="muted">—</span>
-                          )}
-                        </td>
                       </tr>
                     );
                   })}
@@ -450,11 +438,6 @@ export function HistoryPage() {
                       <span><small>Tempo de coleta</small><b className="mono">{formatLatency(snap.durationMs)}</b></span>
                       <span className="is-wide"><small>Fonte atualizada</small><b className="mono">{formatDateTime(snap.sourceUpdatedAt)}</b></span>
                     </div>
-                    {prev ? (
-                      <Link to={`/comparador?from=${prev.id}&to=${snap.id}`} className="btn btn-secondary btn-sm btn-block mobile-card-action">
-                        <GitCompare size={14} /> Comparar com a coleta #{prev.id}
-                      </Link>
-                    ) : null}
                   </article>
                 );
               })}

@@ -367,9 +367,6 @@ export function OverviewPage() {
                 <EventRow key={event.id} event={event} timeMode="relative" now={now} />
               ))}
             </ul>
-            <div className="events-foot">
-              <Link to="/comparador" className="text-link">Abrir comparador completo <ArrowRight size={13} /></Link>
-            </div>
           </>
         ) : prev ? (
           <div className="empty-inline">
@@ -453,7 +450,6 @@ export function OverviewPage() {
           )}
           <div className="ranking-foot">
             <span><i className="dot dot-extreme" /> {fmtInt(data.coverage.affectedTotal)} clientes sem energia no total</span>
-            <Link to="/comparador">Comparar coletas <ArrowRight size={13} /></Link>
           </div>
         </Panel>
       </div>

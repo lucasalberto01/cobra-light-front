@@ -32,7 +32,6 @@ Dashboard do **Cobra Light**, o centro de monitoramento das ocorrências emergen
 | **Ocorrências** | `/ocorrencias` | Explorador com busca, filtros (município, bairro, situação, tipo, equipe, impacto mínimo), ordenação, paginação, resumo do recorte, CSV e drawer com histórico individual |
 | **Equipes** | `/equipes` | Histórico das equipes de campo: ocorrências atendidas, entradas e saídas detectadas entre coletas, bairros por onde passaram (mapa + lista), tempo médio em ocorrência, ocorrências ativas e linha de movimentações |
 | **Histórico** | `/historico` | Séries temporais por período (1h → tudo), dois gráficos (clientes sem energia; ocorrências × equipes), estatísticas, resumo de mudanças (coletas que mudaram/ficaram iguais, tempo médio para mudar e última mudança) e tabela de coletas com flag **Mudou / Igual à anterior / Linha de base** |
-| **Comparador** | `/comparador` | Diff entre duas coletas: 5 indicadores do estado, regiões que melhoraram/pioraram e ocorrências novas, encerradas ou alteradas |
 | **Linha do tempo** | `/timeline` | Feed cronológico agrupado por dia, abas por categoria (novas, encerradas, situação, clientes, equipes, regiões, estado), filtro de melhoras/pioras e paginação por cursor |
 | **Fontes e coleta** | `/sistema` | Saúde do coletor, banco, cobertura geográfica, latência das fontes, bairros sem polígono, configurações e últimas execuções (com selo **Mudou / Igual à anterior / Linha de base** e tempo médio para mudar) |
 

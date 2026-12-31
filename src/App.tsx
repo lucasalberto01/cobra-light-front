@@ -7,7 +7,6 @@ import { RegionsPage } from '@/pages/RegionsPage';
 import { OccurrencesPage } from '@/pages/OccurrencesPage';
 import { TeamsPage } from '@/pages/TeamsPage';
 import { HistoryPage } from '@/pages/HistoryPage';
-import { ComparePage } from '@/pages/ComparePage';
 import { TimelinePage } from '@/pages/TimelinePage';
 import { SystemPage } from '@/pages/SystemPage';
 
@@ -32,7 +31,6 @@ export function App() {
           <Route path="ocorrencias" element={<OccurrencesPage />} />
           <Route path="equipes" element={<TeamsPage />} />
           <Route path="historico" element={<HistoryPage />} />
-          <Route path="comparador" element={<ComparePage />} />
           <Route path="timeline" element={<TimelinePage />} />
           <Route path="sistema" element={<SystemPage />} />
           <Route path="*" element={<Navigate to="/" replace />} />
