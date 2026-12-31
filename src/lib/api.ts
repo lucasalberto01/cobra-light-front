@@ -83,6 +83,8 @@ export const QUERY_KEYS = {
   occurrences: (params: Record<string, unknown>) => ['occurrences', params] as const,
   occurrence: (number: string, snapshotId?: number | null) => ['occurrence', number, snapshotId ?? 'latest'] as const,
   events: (params: Record<string, unknown>) => ['events', params] as const,
+  teams: ['teams'] as const,
+  team: (team: string) => ['team', team] as const,
   diff: (fromId?: number | null, toId?: number | null) => ['diff', fromId ?? 'auto', toId ?? 'latest'] as const,
   snapshots: ['snapshots'] as const,
   system: ['system'] as const,
@@ -91,7 +93,7 @@ export const QUERY_KEYS = {
 };
 
 export function invalidateLiveData(queryClient: { invalidateQueries: (filters?: { queryKey?: readonly unknown[] }) => Promise<void> }): void {
-  const keys = ['overview', 'series', 'regions', 'region-detail', 'occurrences', 'occurrence', 'events', 'diff', 'snapshots', 'system', 'settings'];
+  const keys = ['overview', 'series', 'regions', 'region-detail', 'occurrences', 'occurrence', 'events', 'teams', 'team', 'diff', 'snapshots', 'system', 'settings'];
   for (const key of keys) void queryClient.invalidateQueries({ queryKey: [key] });
 }
 

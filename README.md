@@ -30,6 +30,7 @@ Dashboard do **Cobra Light**, o centro de monitoramento das ocorrências emergen
 | **Municípios** | `/municipios` | Ranking com clientes sem energia, variação, ocorrências, equipes, CHI, duração, % impactado e selo de impacto; busca, ordenação, filtro e CSV |
 | **Bairros** | `/bairros` | Mesmo ranking no nível de bairro, com filtro por município |
 | **Ocorrências** | `/ocorrencias` | Explorador com busca, filtros (município, bairro, situação, tipo, equipe, impacto mínimo), ordenação, paginação, resumo do recorte, CSV e drawer com histórico individual |
+| **Equipes** | `/equipes` | Histórico das equipes de campo: ocorrências atendidas, entradas e saídas detectadas entre coletas, bairros por onde passaram (mapa + lista), tempo médio em ocorrência, ocorrências ativas e linha de movimentações |
 | **Histórico** | `/historico` | Séries temporais por período (1h → tudo), dois gráficos (clientes sem energia; ocorrências × equipes), estatísticas e tabela de coletas |
 | **Comparador** | `/comparador` | Diff entre duas coletas: 5 indicadores do estado, regiões que melhoraram/pioraram e ocorrências novas, encerradas ou alteradas |
 | **Linha do tempo** | `/timeline` | Feed cronológico agrupado por dia, abas por categoria (novas, encerradas, situação, clientes, equipes, regiões, estado), filtro de melhoras/pioras e paginação por cursor |
@@ -44,6 +45,18 @@ Na **Visão geral**, o cartão “Sua região” usa a localização do aparelho
 - O ponto é cruzado **no próprio navegador** com o GeoJSON de bairros que o frontend já baixa para o mapa (`src/lib/geo.ts`); nenhuma coordenada é enviada ao backend.
 - Se a permissão já tiver sido concedida, o resumo aparece automaticamente; na primeira visita há o botão **Usar minha localização**.
 - Fora da área da Light, permissão negada ou falha de rede têm mensagens próprias e o dashboard continua funcionando normalmente.
+
+### Equipes em campo
+
+A tela **Equipes** (`/equipes`) lista todas as equipes encontradas nas coletas, com filtro **Ativas / Todas**, busca pelo código e seleção do time. Ao escolher uma equipe, a API (`/api/teams` e `/api/teams/:team`) entrega:
+
+- **Resumo:** ocorrências ativas, clientes sem energia agora, tempo médio em ocorrência, total de ocorrências atendidas, bairros/municípios por onde passou, entradas e saídas.
+- **Ativas agora:** ocorrências da coleta atual com a equipe, com atalho para o drawer de detalhes.
+- **Lugares por onde passou:** mapa dos bairros visitados colorido pelo número de atuações da equipe no histórico, ao lado de uma lista com última atuação e quantas ocorrências seguem ativas.
+- **Histórico de ocorrências atendidas:** cada ocorrência que a equipe atendeu, com clientes, duração, coletas acompanhadas, número de entradas, hora de entrada, hora de saída e equipe na última coleta.
+- **Entradas e saídas:** linha cronológica de quando a equipe entrou ou saiu de cada ocorrência. A saída é detectada quando a equipe deixa de aparecer na ocorrência ou quando a ocorrência sai da lista ativa; o tempo médio usa a duração informada na última coleta em que a equipe estava na ocorrência.
+
+Na **Visão geral**, o painel **Mudanças recentes** foi movido para logo abaixo dos indicadores, antes do mapa e dos rankings, em duas colunas no desktop e uma no celular.
 
 ### Mobile First e PWA
 
@@ -168,6 +181,7 @@ cobra-light-front/
 │   ├── manifest.json     # manifest PWA (extensão .json garante Content-Type application/json)
 │   └── icons/            # ícones do app (PNG 192/512/maskable, apple-touch e SVG)
 ├── pwa/sw.template.js    # template do service worker (placeholders preenchidos no build)
+├── scripts/build.mjs     # build explícito com NODE_ENV=production + Vite em modo production
 ├── index.html
 ├── vite.config.ts        # alias @ e @shared, proxy /api, chunks manuais e geração de dist/sw.js
 ├── vitest.config.ts
@@ -182,7 +196,7 @@ cobra-light-front/
 - **Contratos compartilhados:** `src/shared/impact.ts`, `src/shared/normalize.ts` e `src/shared/types.ts` são cópias de `shared/` do backend. Ao alterar um contrato da API, atualize os dois repositórios.
 - **SSE:** a atualização ao vivo usa `new EventSource(apiUrl('/api/stream'))`; quando um snapshot chega, as consultas ativas do TanStack Query são invalidadas.
 - **Fallback de WebGL:** o mapa é envolvido por uma barreira de erro; se o WebGL não estiver disponível, os demais painéis continuam funcionando.
-- **Service worker (`dist/sw.js`):** gerado no `closeBundle` do Vite com a lista exata dos arquivos versionados e um hash de cache (`cobra-light-<hash>`); o escopo da API é fixado a partir de `VITE_API_URL` no momento do build. Como o arquivo não existe no repositório, quem roda `npm run preview` ou publica o `dist/` deve usar sempre o resultado de `npm run build`.
+- **Service worker (`dist/sw.js`):** gerado no `closeBundle` do Vite com a lista exata dos arquivos versionados e um hash de cache (`cobra-light-<hash>`); o escopo da API é fixado a partir de `VITE_API_URL` no momento do build. Como o arquivo não existe no repositório, quem roda `npm run preview` ou publica o `dist/` deve usar sempre o resultado de `npm run build`. O registro do service worker usa a flag de build `__PWA_ENABLED__` (definida em `vite.config.ts`) em vez de `NODE_ENV`, então continua ativo mesmo quando o PaaS compila com `NODE_ENV=development`.
 - **Geolocalização:** só funciona em contexto seguro (`https://` ou `localhost`); o navegador exige HTTPS em produção.
 
 ---
@@ -192,7 +206,7 @@ cobra-light-front/
 | Comando | O que faz |
 |---|---|
 | `npm run dev` | Servidor de desenvolvimento Vite em <http://localhost:5173> |
-| `npm run build` | `tsc --noEmit` + build de produção em `dist/` |
+| `npm run build` | `tsc --noEmit` + build de produção em `dist/` via `scripts/build.mjs` (força `NODE_ENV=production`, gera o bundle otimizado e `dist/sw.js` mesmo em PaaS que define `NODE_ENV=development` no build) |
 | `npm run preview` | Serve o build de `dist/` localmente |
 | `npm test` | Roda a suíte Vitest |
 | `npm run test:watch` | Vitest em modo watch |

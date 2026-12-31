@@ -10,6 +10,7 @@ import {
   Database,
   Download,
   GitCompare,
+  HardHat,
   LayoutDashboard,
   ListTree,
   Map as MapIcon,
@@ -48,6 +49,7 @@ const NAV_SECTIONS: Array<{ title: string; items: NavItem[] }> = [
       { to: '/municipios', label: 'Municípios', icon: Building2, hint: 'Ranking e indicadores por município' },
       { to: '/bairros', label: 'Bairros', icon: MapPin, hint: 'Ranking e indicadores por bairro' },
       { to: '/ocorrencias', label: 'Ocorrências', icon: Siren, hint: 'Lista detalhada das ocorrências ativas' },
+      { to: '/equipes', label: 'Equipes', icon: HardHat, hint: 'Histórico de atuação das equipes em campo' },
     ],
   },
   {

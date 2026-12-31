@@ -300,3 +300,81 @@ export interface SettingsResponse {
   version: string;
   admin: { authorized: boolean; configured: boolean };
 }
+
+export interface TeamSummary {
+  team: string;
+  active: boolean;
+  currentOccurrences: number;
+  currentAffected: number;
+  currentRegions: number;
+  totalOccurrences: number;
+  placesCount: number;
+  municipalitiesCount: number;
+  avgDurationHours: number | null;
+  firstSeenAt: string;
+  lastSeenAt: string;
+}
+
+export interface TeamMovement {
+  type: 'entered' | 'left';
+  at: string;
+  snapshotId: number;
+  occurrenceNumber: string;
+  municipality: string;
+  neighborhood: string;
+  affected: number;
+  situation: string;
+}
+
+export interface TeamOccurrenceHistory {
+  number: string;
+  municipality: string;
+  municipalityKey: string;
+  neighborhood: string;
+  neighborhoodKey: string;
+  type: string;
+  situation: string;
+  situationKey: string;
+  affected: number;
+  durationHours: number | null;
+  chi: number;
+  teams: string[];
+  firstSeenAt: string;
+  lastSeenAt: string;
+  appearances: number;
+  active: boolean;
+  enteredAt: string;
+  leftAt: string | null;
+  visits: number;
+}
+
+export interface TeamPlace {
+  regionKey: string;
+  municipalityKey: string;
+  municipality: string;
+  neighborhood: string;
+  occurrences: number;
+  currentOccurrences: number;
+  affectedSum: number;
+  avgChi: number;
+  avgDurationHours: number | null;
+  firstSeenAt: string;
+  lastSeenAt: string;
+}
+
+export interface TeamsResponse {
+  snapshot: Snapshot;
+  compareSnapshot: Snapshot | null;
+  teams: TeamSummary[];
+  totals: { teams: number; activeTeams: number; currentAssignments: number; occurrencesWithTeams: number; avgDurationHours: number | null };
+}
+
+export interface TeamDetailResponse {
+  team: TeamSummary;
+  snapshot: Snapshot;
+  current: Occurrence[];
+  occurrences: TeamOccurrenceHistory[];
+  movements: TeamMovement[];
+  movementCounts: { entries: number; exits: number };
+  places: TeamPlace[];
+}

@@ -343,6 +343,40 @@ export function OverviewPage() {
         <span><Clock3 size={13} /> Próxima coleta em {data.collector.enabled ? formatCountdown(data.collector.nextRunAt, now) : '—'}</span>
       </div>
 
+      <Panel
+        className="overview-recent-panel"
+        title="Mudanças recentes"
+        subtitle="Diff automático entre as coletas"
+        icon={<ListTree size={16} />}
+        action={<Link to="/timeline" className="btn btn-ghost btn-sm">Linha do tempo <ArrowRight size={14} /></Link>}
+        bodyClassName="events-body"
+      >
+        {data.recentEvents.length ? (
+          <>
+            <ul className="event-list">
+              {data.recentEvents.slice(0, 6).map((event) => (
+                <EventRow key={event.id} event={event} timeMode="relative" now={now} />
+              ))}
+            </ul>
+            <div className="events-foot">
+              <Link to="/comparador" className="text-link">Abrir comparador completo <ArrowRight size={13} /></Link>
+            </div>
+          </>
+        ) : prev ? (
+          <div className="empty-inline">
+            <span className="empty-inline-icon"><Activity size={20} /></span>
+            <strong>Sem mudanças entre as duas últimas coletas</strong>
+            <p>Os indicadores estão estáveis. A próxima coleta é consultada automaticamente em {data.collector.enabled ? Math.max(1, Math.round(((Date.parse(data.collector.nextRunAt ?? '') || now) - now) / 1000)) : '—'}s.</p>
+          </div>
+        ) : (
+          <div className="empty-inline">
+            <span className="empty-inline-icon"><ListTree size={20} /></span>
+            <strong>Linha de base registrada</strong>
+            <p>A primeira coleta é a referência. A partir da próxima, novas ocorrências, encerramentos e bairros que melhoram ou pioram aparecem aqui automaticamente.</p>
+          </div>
+        )}
+      </Panel>
+
       <div className="overview-grid overview-grid-main">
         <Panel
           className="overview-map-panel"
@@ -531,8 +565,8 @@ export function OverviewPage() {
         </Panel>
       </div>
 
-      <div className="overview-grid overview-grid-bottom">
-        <Panel
+      <Panel
+          className="overview-top-occurrences-panel"
           title="Ocorrências de maior impacto"
           subtitle="As que mais afetam clientes nesta coleta — clique para ver o histórico individual"
           icon={<Siren size={16} />}
@@ -616,41 +650,7 @@ export function OverviewPage() {
           ) : (
             <EmptyState title="Nenhuma ocorrência ativa" description="A fonte não retornou ocorrências nesta coleta." />
           )}
-        </Panel>
-
-        <Panel
-          title="Mudanças recentes"
-          subtitle="Diff automático entre as coletas"
-          icon={<ListTree size={16} />}
-          action={<Link to="/timeline" className="btn btn-ghost btn-sm">Linha do tempo <ArrowRight size={14} /></Link>}
-          bodyClassName="events-body"
-        >
-          {data.recentEvents.length ? (
-            <>
-              <ul className="event-list">
-                {data.recentEvents.slice(0, 6).map((event) => (
-                  <EventRow key={event.id} event={event} timeMode="relative" now={now} />
-                ))}
-              </ul>
-              <div className="events-foot">
-                <Link to="/comparador" className="text-link">Abrir comparador completo <ArrowRight size={13} /></Link>
-              </div>
-            </>
-          ) : prev ? (
-            <div className="empty-inline">
-              <span className="empty-inline-icon"><Activity size={20} /></span>
-              <strong>Sem mudanças entre as duas últimas coletas</strong>
-              <p>Os indicadores estão estáveis. A próxima coleta é consultada automaticamente em {data.collector.enabled ? Math.max(1, Math.round(((Date.parse(data.collector.nextRunAt ?? '') || now) - now) / 1000)) : '—'}s.</p>
-            </div>
-          ) : (
-            <div className="empty-inline">
-              <span className="empty-inline-icon"><ListTree size={20} /></span>
-              <strong>Linha de base registrada</strong>
-              <p>A primeira coleta é a referência. A partir da próxima, novas ocorrências, encerramentos e bairros que melhoram ou pioram aparecem aqui automaticamente.</p>
-            </div>
-          )}
-        </Panel>
-      </div>
+      </Panel>
 
       <footer className="page-footnote">
         <span><strong>Fonte:</strong> Light · Mapa de Ocorrências (dados públicos, REN 1137) · atualização da fonte em {formatDateTime(s.stateUpdatedAt)}</span>

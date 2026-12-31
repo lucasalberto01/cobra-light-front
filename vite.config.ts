@@ -45,7 +45,7 @@ function pwaServiceWorker(apiOrigin: string): Plugin {
   };
 }
 
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ command, mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_');
   const apiUrl = (env.VITE_API_URL || process.env.VITE_API_URL || '').trim();
   let apiOrigin = '';
@@ -58,6 +58,10 @@ export default defineConfig(({ mode }) => {
   }
 
   return {
+    define: {
+      // Vale para o build mesmo que o PaaS imponha NODE_ENV=development; no dev server fica false.
+      __PWA_ENABLED__: JSON.stringify(command === 'build'),
+    },
     plugins: [react(), pwaServiceWorker(apiOrigin)],
     resolve: {
       alias: {

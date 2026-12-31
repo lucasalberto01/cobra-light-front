@@ -31,7 +31,7 @@ if (typeof window !== 'undefined') {
  * para evitar misturar chunks antigos e novos.
  */
 export function registerPwa(): void {
-  if (!import.meta.env.PROD || typeof window === 'undefined' || !('serviceWorker' in navigator)) return;
+  if (!__PWA_ENABLED__ || typeof window === 'undefined' || !('serviceWorker' in navigator)) return;
   const hadController = Boolean(navigator.serviceWorker.controller);
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (!hadController || refreshing) return;

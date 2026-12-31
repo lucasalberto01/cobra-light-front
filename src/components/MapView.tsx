@@ -36,6 +36,15 @@ interface MapModel {
   legendTitle: string;
 }
 
+export interface MapLabelOverrides {
+  legendTitle?: string;
+  affected?: string;
+  occurrences?: string;
+  teams?: string;
+  chi?: string;
+  empty?: string;
+}
+
 interface MapViewProps {
   regions: RegionRow[];
   level?: 'neighborhood' | 'municipality';
@@ -47,6 +56,7 @@ interface MapViewProps {
   compact?: boolean;
   showLegend?: boolean;
   className?: string;
+  labels?: MapLabelOverrides;
 }
 
 // Estilos vetoriais gratuitos e sem chave do OpenFreeMap, construídos com dados do OpenStreetMap.
@@ -148,8 +158,9 @@ function buildModel(
   level: 'neighborhood' | 'municipality',
   metric: MapMetric,
   thresholds: ImpactThresholds,
+  labels?: MapLabelOverrides,
 ): MapModel {
-  const empty: MapModel = { features: [], legend: impactLegend(thresholds), legendTitle: 'Clientes sem energia' };
+  const empty: MapModel = { features: [], legend: impactLegend(thresholds), legendTitle: labels?.legendTitle ?? 'Clientes sem energia' };
   if (!geo) return empty;
 
   interface Agg {
@@ -240,6 +251,7 @@ function buildModel(
       legend = [{ label: 'Sem valores positivos', color: NEUTRAL_FILL, muted: true }];
     }
   }
+  if (labels?.legendTitle) legendTitle = labels.legendTitle;
 
   const features: Array<Record<string, any>> = [];
   let index = 0;
@@ -313,6 +325,7 @@ export function MapView({
   compact = false,
   showLegend = false,
   className,
+  labels,
 }: MapViewProps) {
   const safeThresholds = thresholds ?? { attention: 1, high: 25, critical: 100, extreme: 500 };
   const containerRef = useRef<HTMLDivElement>(null);
@@ -332,7 +345,7 @@ export function MapView({
   });
   const geo = geoQuery.data;
   const bounds = useMemo(() => buildBounds(geo), [geo]);
-  const model = useMemo(() => buildModel(geo, regions, level, metric, safeThresholds), [geo, regions, level, metric, safeThresholds]);
+  const model = useMemo(() => buildModel(geo, regions, level, metric, safeThresholds, labels), [geo, regions, level, metric, safeThresholds, labels]);
   const modelRef = useRef(model);
   modelRef.current = model;
   const boundsRef = useRef(bounds);
@@ -531,13 +544,13 @@ export function MapView({
           {hovered.hasData ? (
             <>
               <div className="map-tooltip-grid">
-                <span>Clientes sem energia</span>
+                <span>{labels?.affected ?? 'Clientes sem energia'}</span>
                 <b>{fmtInt(hovered.affected)}</b>
-                <span>Ocorrências ativas</span>
+                <span>{labels?.occurrences ?? 'Ocorrências ativas'}</span>
                 <b>{fmtInt(hovered.occurrences)}</b>
-                <span>Equipes mobilizadas</span>
+                <span>{labels?.teams ?? 'Equipes mobilizadas'}</span>
                 <b>{fmtInt(hovered.teams)}</b>
-                <span>Índice CHI</span>
+                <span>{labels?.chi ?? 'Índice CHI'}</span>
                 <b>{fmtDec(hovered.chi, 1)}</b>
               </div>
               <div className="map-tooltip-foot">
@@ -553,7 +566,7 @@ export function MapView({
               </div>
             </>
           ) : (
-            <p className="map-tooltip-empty">Sem ocorrências da Light cadastradas para este polígono nesta coleta.</p>
+            <p className="map-tooltip-empty">{labels?.empty ?? 'Sem ocorrências da Light cadastradas para este polígono nesta coleta.'}</p>
           )}
         </div>
       ) : null}
