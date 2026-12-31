@@ -68,9 +68,9 @@ const BASEMAPS = {
 // O MapLibre 6 carrega o worker como módulo separado; o Vite precisa emitir a URL correta no build.
 maplibregl.setWorkerUrl(maplibreWorkerUrl);
 
-const METRIC_COLORS = ['#1c6478', '#2a9d96', '#d4be4a', '#ee9b45', '#ec5f55'];
-const NO_DATA_FILL = '#24364b';
-const NEUTRAL_FILL = '#31465f';
+const METRIC_COLORS = ['#7fcbc1', '#2fa79c', '#d9b23c', '#e8893c', '#dd5a50'];
+const NO_DATA_FILL = '#c3d0da';
+const NEUTRAL_FILL = '#a9bac8';
 
 function walkCoords(coords: any, visit: (lon: number, lat: number) => void): void {
   if (Array.isArray(coords) && typeof coords[0] === 'number' && typeof coords[1] === 'number') {
@@ -260,8 +260,8 @@ function buildModel(
     const key = level === 'municipality' ? props.mkey : props.key;
     const data = agg.get(key);
     let fill: string = NO_DATA_FILL;
-    let opacity = data ? 0.32 : 0.1;
-    let stroke = data ? 'rgba(7, 12, 18, 0.82)' : 'rgba(90, 115, 145, 0.35)';
+    let opacity = data ? 0.4 : 0.32;
+    let stroke = data ? 'rgba(255, 255, 255, 0.85)' : 'rgba(94, 116, 136, 0.32)';
     let impact: ImpactLevel = 'normal';
     let value: number | null = null;
 
@@ -279,7 +279,7 @@ function buildModel(
         fill = NEUTRAL_FILL;
         opacity = 0.34;
       }
-      stroke = 'rgba(7, 12, 18, 0.86)';
+      stroke = 'rgba(255, 255, 255, 0.92)';
     }
 
     features.push({
@@ -319,7 +319,7 @@ export function MapView({
   level = 'neighborhood',
   metric = 'impact',
   thresholds,
-  basemap = 'dark',
+  basemap = 'light',
   selectedKey = null,
   onSelect,
   compact = false,
@@ -399,7 +399,7 @@ export function MapView({
         type: 'line',
         source: 'regions',
         filter: ['==', ['get', 'selectKey'], '__none__'],
-        paint: { 'line-color': '#f4ffd6', 'line-width': 2.2, 'line-opacity': 0.95 },
+        paint: { 'line-color': '#0c3b55', 'line-width': 2.4, 'line-opacity': 0.95 },
       } as any);
 
       const source = map.getSource('regions') as GeoJSONSource | undefined;

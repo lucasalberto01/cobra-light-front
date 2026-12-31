@@ -1,4 +1,4 @@
-/* Service worker do Cobra Light. Gerado no build por pwaServiceWorker() em vite.config.ts. */
+/* Service worker do Monitor Light (by CobraPloy). Gerado no build por pwaServiceWorker() em vite.config.ts. */
 const PRECACHE = __PRECACHE__;
 const CACHE_NAME = __CACHE_NAME__;
 const API_ORIGIN = __API_ORIGIN__;

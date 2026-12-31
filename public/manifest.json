@@ -1,15 +1,15 @@
 {
   "id": "/",
-  "name": "Cobra Light · Central de Operações",
-  "short_name": "Cobra Light",
-  "description": "Acompanhe em tempo real as ocorrências de energia da Light no Rio de Janeiro: mapa, bairros, histórico e mudanças.",
+  "name": "Monitor Light · by CobraPloy",
+  "short_name": "Monitor Light",
+  "description": "Falta de luz na área da Light (RJ): clientes sem energia, bairros afetados, equipes em campo e histórico em tempo real. Painel independente da CobraPloy, com dados públicos da Light.",
   "lang": "pt-BR",
   "dir": "ltr",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#070b11",
-  "theme_color": "#070b11",
+  "background_color": "#f3f6f8",
+  "theme_color": "#ffffff",
   "categories": ["utilities", "news"],
   "icons": [
     {

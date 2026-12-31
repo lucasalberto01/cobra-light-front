@@ -27,6 +27,7 @@ import {
 import { apiGet, apiSend, apiUrl, invalidateLiveData, manualCollectState, QUERY_KEYS } from '@/lib/api';
 import { formatClock, formatCountdown, formatRelative } from '@/lib/format';
 import { useNow } from '@/lib/hooks';
+import { useDocumentSeo } from '@/lib/seo';
 import { isIosDevice, isStandalone, useInstallPrompt, useOnlineStatus } from '@/lib/pwa';
 import { useToast } from './Toast';
 import type { SettingsResponse, SystemResponse } from '@shared/types';
@@ -133,9 +134,11 @@ function Sidebar({
           </span>
           <div className="brand-copy">
             <strong>
-              cobra<span>light</span>
+              Monitor <span>Light</span>
             </strong>
-            <small>central de operações</small>
+            <small>
+              by <b>CobraPloy</b>
+            </small>
           </div>
           <button type="button" className="icon-btn sidebar-close" onClick={onClose} aria-label="Fechar menu">
             <X size={18} />
@@ -192,7 +195,7 @@ function Sidebar({
             </div>
           </div>
           <div className="sidebar-signature">
-            <span>v1.0 · Dados públicos Light</span>
+            <span>Painel independente · dados públicos da Light</span>
             <span>REN 1137</span>
           </div>
         </div>
@@ -248,7 +251,7 @@ function Topbar({ system, now, online: networkOnline, onMenu }: { system: System
           <Menu size={19} />
         </button>
         <div className="topbar-breadcrumb">
-          <span>Central de operações</span>
+          <span>Monitor Light</span>
           <ChevronRight size={13} />
           <strong>{current.label}</strong>
         </div>
@@ -336,6 +339,7 @@ export function Layout() {
   const [restored, setRestored] = useState(false);
   const now = useNow(1000);
   const location = useLocation();
+  useDocumentSeo(location.pathname);
   const queryClient = useQueryClient();
   const online = useOnlineStatus();
   const wasOffline = useRef(!online);

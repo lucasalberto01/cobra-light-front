@@ -1,11 +1,13 @@
-# Cobra Light · Frontend (`cobra-light-front`)
+# Monitor Light · by CobraPloy — Frontend (`cobra-light-front`)
 
-Dashboard do **Cobra Light**, o centro de monitoramento das ocorrências emergenciais de energia da Light no Rio de Janeiro. Este repositório é **somente frontend** e consome a API do repositório separado `cobra-light-back`.
+Painel **Monitor Light**, um site independente da **CobraPloy** que mostra em tempo real as ocorrências de falta de energia na área da Light no Rio de Janeiro, usando dados públicos da distribuidora. Não é um site oficial da Light. Este repositório é **somente frontend** e consome a API do repositório separado `cobra-light-back`; o nome do repositório e do projeto no CobraPloy continua `cobra-light-front`.
 
 - **Stack:** React 19, Vite 8, TypeScript, TanStack Query, ECharts, MapLibre GL JS 6, Lucide.
 - **Mapa:** estilos vetoriais gratuitos e sem chave do [OpenFreeMap](https://openfreemap.org/) construídos com dados do **OpenStreetMap**; polígonos de bairros carregados do backend (`/api/geo/neighborhoods.geojson`).
 - **Mobile + PWA:** layout Mobile First com barra inferior, cartões, filtros e detalhes do mapa em folhas deslizantes; instalável no Android/iPhone com cache dos arquivos estáticos e dos últimos dados da API para consulta offline.
-- **Testes:** Vitest — 4 arquivos, 22 testes (formatação, URL da API, geolocalização por polígonos e PWA).
+- **Identidade visual:** tema claro inspirado no site da Light (branco, azul, verde-água e laranja), com marca própria e assinatura **by CobraPloy** sempre visível.
+- **SEO:** título e descrição voltados a “falta de energia na área da Light”, metadados por rota, Open Graph/Twitter, imagem de compartilhamento 1200×630, `robots.txt`, `sitemap.xml` e dados estruturados.
+- **Testes:** Vitest — 5 arquivos, 26 testes (formatação, URL da API, geolocalização por polígonos, PWA e SEO).
 
 ---
 
@@ -26,7 +28,7 @@ Dashboard do **Cobra Light**, o centro de monitoramento das ocorrências emergen
 | Tela | Rota | O que entrega |
 |---|---|---|
 | **Visão geral** | `/` | 5 KPIs com variação e sparkline, mapa de impacto, ranking de bairros, evolução dos indicadores, composição das ocorrências por estágio e duração, maiores ocorrências e mudanças recentes |
-| **Mapa operacional** | `/mapa` | Mapa por bairros ou municípios, camadas de impacto/ocorrências/CHI/equipes/duração, viagem no tempo por coleta, busca de regiões, basemap escuro ou claro, painel de detalhes com histórico e ocorrências da região |
+| **Mapa operacional** | `/mapa` | Mapa por bairros ou municípios, camadas de impacto/ocorrências/CHI/equipes/duração, viagem no tempo por coleta, busca de regiões, mapa claro (OpenFreeMap/OpenStreetMap), painel de detalhes com histórico e ocorrências da região |
 | **Municípios** | `/municipios` | Ranking com clientes sem energia, variação, ocorrências, equipes, CHI, duração, % impactado e selo de impacto; busca, ordenação, filtro e CSV |
 | **Bairros** | `/bairros` | Mesmo ranking no nível de bairro, com filtro por município |
 | **Ocorrências** | `/ocorrencias` | Explorador com busca, filtros (município, bairro, situação, tipo, equipe, impacto mínimo), ordenação, paginação, resumo do recorte, CSV e drawer com histórico individual |
@@ -35,7 +37,17 @@ Dashboard do **Cobra Light**, o centro de monitoramento das ocorrências emergen
 | **Linha do tempo** | `/timeline` | Feed cronológico agrupado por dia, abas por categoria (novas, encerradas, situação, clientes, equipes, regiões, estado), filtro de melhoras/pioras e paginação por cursor |
 | **Fontes e coleta** | `/sistema` | Saúde do coletor, banco, cobertura geográfica, latência das fontes, bairros sem polígono, configurações e últimas execuções (com selo **Mudou / Igual à anterior / Linha de base** e tempo médio para mudar) |
 
-Recursos adicionais: atualização ao vivo por SSE, coleta manual (com cooldown), limites de impacto configuráveis, tema escuro responsivo, menu lateral no desktop e barra de navegação inferior no mobile.
+Recursos adicionais: atualização ao vivo por SSE, coleta manual (com cooldown), limites de impacto configuráveis, tema claro responsivo inspirado no site da Light, menu lateral no desktop e barra de navegação inferior no mobile.
+
+### Identidade, independência e SEO
+
+O produto se apresenta como **Monitor Light**, com a assinatura **by CobraPloy** no menu lateral, no título do navegador e no rodapé da página inicial. A página inicial usa o título “Falta de energia na área da Light” e explica que é um painel independente, com dados públicos da distribuidora.
+
+- Paleta e clima visual próximos ao site da Light: fundo branco/cinza-claro, faixa em degradê verde-água/azul, cartões claros e ações em laranja. O ícone é próprio (raio branco sobre degradê azul/verde-água), diferente da marca oficial.
+- A página inicial reforça a independência: “o Monitor Light é feito pela CobraPloy e não é um site oficial da Light”. Os textos de sistema e histórico também creditam a CobraPloy e a fonte Light.
+- `index.html` traz `<title>`, descrição, canônica, Open Graph/Twitter, `theme-color` claro, imagem de compartilhamento (`public/og-image.png`, 1200×630), dados estruturados (`WebSite` + `WebApplication`) e um fallback estático com `<h1>` para quem chega sem JavaScript.
+- `src/lib/seo.ts` define título, descrição e URL canônica por rota e os atualiza no `<head>` a cada navegação; `public/robots.txt` e `public/sitemap.xml` listam as páginas públicas.
+- O manifest PWA passa a se chamar **Monitor Light · by CobraPloy**, com `short_name` “Monitor Light” e cores claras (`theme_color` `#ffffff`, `background_color` `#f3f6f8`).
 
 ### Sua região pela localização
 
@@ -73,7 +85,7 @@ Na **Visão geral**, o painel **Mudanças recentes** fica logo abaixo dos indica
 
 **Acesso público somente leitura:** o dashboard funciona aberto para qualquer visitante. Ações administrativas (botão “Coletar agora” no topo, coleta manual e salvar configurações em **Fontes e coleta**) só aparecem/habilitam depois de informar o `ADMIN_TOKEN` do backend no campo de desbloqueio da tela Sistema. O token fica apenas no `sessionStorage` desta aba, nunca é embutido no bundle e é enviado como `Authorization: Bearer` somente às rotas administrativas.
 
-> O selo de impacto do Cobra Light é uma classificação própria baseada em clientes sem energia e não substitui o status oficial da distribuidora.
+> O selo de impacto do Monitor Light é uma classificação própria baseada em clientes sem energia e não substitui o status oficial da distribuidora.
 
 ---
 
@@ -123,7 +135,7 @@ Com `VITE_API_URL=https://cobra-light-back.exemplo.com`, todas as chamadas HTTP,
 ## Testes
 
 ```bash
-npm test             # Vitest: 4 arquivos, 22 testes
+npm test             # Vitest: 5 arquivos, 26 testes
 npm run test:watch
 npm run typecheck
 npm run verify       # typecheck + testes + build de produção

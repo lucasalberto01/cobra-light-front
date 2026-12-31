@@ -68,19 +68,22 @@ const RANGE_OPTIONS: Array<{ value: TrendRange; label: string }> = [
 ];
 
 const SITUATION_COLORS: Record<string, string> = {
-  EM_PREPARACAO: '#e8c547',
-  EM_DESLOCAMENTO: '#63b3ed',
-  EM_EXECUCAO: '#c5f24d',
+  EM_PREPARACAO: '#d99a00',
+  EM_DESLOCAMENTO: '#2f86d6',
+  EM_EXECUCAO: '#0e9a8c',
 };
 
 const AGING_COLORS: Record<string, string> = {
-  'Até 1h': '#2dbe9a',
-  '1h a 6h': '#63b3ed',
-  '6h a 24h': '#e8c547',
-  '24h a 72h': '#f59b4b',
-  'Mais de 72h': '#ee5f55',
-  'Sem duração': '#6e8096',
+  'Até 1h': '#0e9a8c',
+  '1h a 6h': '#2f86d6',
+  '6h a 24h': '#d99a00',
+  '24h a 72h': '#e07a1f',
+  'Mais de 72h': '#d64b40',
+  'Sem duração': '#8495a4',
 };
+
+const HOME_TITLE = 'Falta de energia na área da Light';
+const HOME_SUBTITLE = 'Acompanhe em tempo real as ocorrências de energia no Rio de Janeiro. Painel independente da CobraPloy, com dados públicos da Light.';
 
 const shortDate = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit' });
 
@@ -130,14 +133,14 @@ export function OverviewPage() {
       tooltip: {
         ...TOOLTIP_BASE,
         trigger: 'axis',
-        axisPointer: { type: 'line', lineStyle: { color: '#42566f', type: 'dashed' } },
+        axisPointer: { type: 'line', lineStyle: { color: '#b9c8d3', type: 'dashed' } },
         formatter: (params: any) => {
           const p = Array.isArray(params) ? params[0] : params;
           const [ms, value] = p.value as [number, number];
-          return `<div style="font-size:11px;color:#93a5ba;margin-bottom:4px">${formatDateTime(new Date(ms).toISOString())}</div>
+          return `<div style="font-size:11px;color:#5f7487;margin-bottom:4px">${formatDateTime(new Date(ms).toISOString())}</div>
             <div style="display:flex;align-items:center;gap:8px;font-size:12px">
               <span style="width:8px;height:8px;border-radius:50%;background:${meta.color};display:inline-block"></span>
-              <span style="color:#c9d5e3">${meta.label}</span>
+              <span style="color:#40566a">${meta.label}</span>
               <b style="margin-left:auto;font-family:'JetBrains Mono Variable',monospace">${trendMetric === 'chi' ? fmtDec(value, 2) : fmtInt(value)}</b>
             </div>`;
         },
@@ -164,7 +167,7 @@ export function OverviewPage() {
           symbol: 'circle',
           symbolSize: 6,
           lineStyle: { color: meta.color, width: 2.2 },
-          itemStyle: { color: meta.color, borderColor: '#0d141d', borderWidth: 2 },
+          itemStyle: { color: meta.color, borderColor: '#ffffff', borderWidth: 2 },
           areaStyle: { color: areaGradient(meta.color, 0.24) },
           emphasis: { focus: 'series' },
         },
@@ -186,7 +189,7 @@ export function OverviewPage() {
           radius: ['66%', '90%'],
           center: ['50%', '50%'],
           padAngle: 2,
-          itemStyle: { borderRadius: 4, borderColor: '#0e141d', borderWidth: 2 },
+          itemStyle: { borderRadius: 4, borderColor: '#ffffff', borderWidth: 2 },
           label: { show: false },
           labelLine: { show: false },
           emphasis: { scale: true, scaleSize: 3 },
@@ -194,7 +197,7 @@ export function OverviewPage() {
             name: item.situation,
             value: item.count,
             affected: item.affected,
-            itemStyle: { color: SITUATION_COLORS[item.situationKey] ?? '#6e8096' },
+            itemStyle: { color: SITUATION_COLORS[item.situationKey] ?? '#8495a4' },
           })),
         },
       ],
@@ -204,7 +207,7 @@ export function OverviewPage() {
   if (overviewQuery.isLoading) {
     return (
       <div className="page-stack">
-        <PageHeader title="Visão geral" subtitle="Panorama operacional das ocorrências de energia da Light no Rio de Janeiro." />
+        <PageHeader className="home-hero" eyebrow="Monitor Light · by CobraPloy" title={HOME_TITLE} subtitle={HOME_SUBTITLE} />
         <div className="kpi-grid">
           {Array.from({ length: 5 }).map((_, i) => (
             <div className="kpi-card" key={i}>
@@ -225,7 +228,7 @@ export function OverviewPage() {
   if (overviewQuery.isError || !data) {
     return (
       <div className="page-stack">
-        <PageHeader title="Visão geral" subtitle="Panorama operacional das ocorrências de energia da Light no Rio de Janeiro." />
+        <PageHeader className="home-hero" eyebrow="Monitor Light · by CobraPloy" title={HOME_TITLE} subtitle={HOME_SUBTITLE} />
         <div className="panel">
           <ErrorState error={overviewQuery.error} onRetry={() => overviewQuery.refetch()} />
         </div>
@@ -259,10 +262,12 @@ export function OverviewPage() {
   return (
     <div className="page-stack">
       <PageHeader
-        title="Visão geral"
+        className="home-hero"
+        eyebrow="Monitor Light · by CobraPloy"
+        title={HOME_TITLE}
         subtitle={
           <>
-            Panorama das ocorrências de energia no Rio de Janeiro · coleta <b className="mono">#{s.id}</b> em {formatDateTime(s.collectedAt)}
+            {HOME_SUBTITLE} Coleta <b className="mono">#{s.id}</b> em {formatDateTime(s.collectedAt)}.
           </>
         }
         actions={
@@ -344,8 +349,6 @@ export function OverviewPage() {
 
       <div className="overview-meta">
         <span><Clock3 size={13} /> Última coleta {formatRelative(s.collectedAt, now)}</span>
-        <span><MapIcon size={13} /> {fmtInt(data.coverage.matchedNeighborhoods)} de {fmtInt(data.coverage.apiNeighborhoods)} bairros com polígono · {fmtPct(data.coverage.pctAffectedCovered, 1)} dos clientes afetados cobertos</span>
-        <span><Activity size={13} /> {fmtInt(history.length)} ponto{history.length === 1 ? '' : 's'} no histórico recente</span>
         <span><Clock3 size={13} /> Próxima coleta em {data.collector.enabled ? formatCountdown(data.collector.nextRunAt, now) : '—'}</span>
         {data.previous && data.baselineForDelta && data.baselineForDelta.id !== data.previous.id ? (
           <span><ListTree size={13} /> Fonte sem nova atualização desde a coleta #{data.baselineForDelta.id}; os indicadores comparam com essa base</span>
@@ -398,7 +401,7 @@ export function OverviewPage() {
               level="neighborhood"
               metric="impact"
               thresholds={data.thresholds}
-              basemap="dark"
+              basemap="light"
               onSelect={(key) => {
                 if (key) navigate(`/mapa?level=neighborhood&region=${encodeURIComponent(key)}`);
               }}
@@ -533,7 +536,7 @@ export function OverviewPage() {
             <div className="stage-legend">
               {data.situationBreakdown.map((item) => (
                 <div key={item.situationKey} className="stage-legend-row">
-                  <i style={{ background: SITUATION_COLORS[item.situationKey] ?? '#6e8096' }} aria-hidden="true" />
+                  <i style={{ background: SITUATION_COLORS[item.situationKey] ?? '#8495a4' }} aria-hidden="true" />
                   <div className="stage-legend-copy">
                     <strong>{item.situation}</strong>
                     <span>{fmtInt(item.affected)} clientes afetados</span>
@@ -558,7 +561,7 @@ export function OverviewPage() {
                   <span className="aging-label">{item.bucket}</span>
                   <div className="aging-bar">
                     <span className="bar-track bar-track-wide" aria-hidden="true">
-                      <i style={{ width: `${Math.max(item.count > 0 ? 2 : 0, (item.count / maxAging) * 100)}%`, background: AGING_COLORS[item.bucket] ?? '#6e8096' }} />
+                      <i style={{ width: `${Math.max(item.count > 0 ? 2 : 0, (item.count / maxAging) * 100)}%`, background: AGING_COLORS[item.bucket] ?? '#8495a4' }} />
                     </span>
                   </div>
                   <span className="aging-count mono">{fmtInt(item.count)}</span>
@@ -659,7 +662,7 @@ export function OverviewPage() {
 
       <footer className="page-footnote">
         <span><strong>Fonte:</strong> Light · Mapa de Ocorrências (dados públicos, REN 1137) · atualização da fonte em {formatDateTime(s.stateUpdatedAt)}</span>
-        <span><strong>Nota:</strong> o índice de impacto do Cobra Light é uma classificação própria baseada em clientes sem energia; não substitui o status oficial da distribuidora.</span>
+        <span><strong>Painel independente:</strong> o Monitor Light é feito pela CobraPloy e não é um site oficial da Light. O índice de impacto é uma classificação própria baseada em clientes sem energia e não substitui o status oficial da distribuidora.</span>
       </footer>
 
       <OccurrenceDrawer number={selectedOccurrence} onClose={() => setSelectedOccurrence(null)} />

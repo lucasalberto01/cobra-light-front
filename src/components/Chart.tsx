@@ -63,19 +63,19 @@ export function Chart({ option, height = 280, className, onEvents, ariaLabel }: 
 export const CHART_FONT = "Inter Variable, Inter, system-ui, sans-serif";
 
 export const CHART_COLORS = {
-  brand: '#c5f24d',
-  brandSoft: 'rgba(197, 242, 77, 0.16)',
-  teal: '#2dbe9a',
-  green: '#3ddc97',
-  blue: '#63b3ed',
-  amber: '#e8c547',
-  orange: '#f59b4b',
-  red: '#f0645a',
-  purple: '#b685f5',
-  muted: '#7f90a6',
-  grid: 'rgba(143, 160, 181, 0.1)',
-  axis: '#6e8096',
-  text: '#c9d5e3',
+  brand: '#d4610b',
+  brandSoft: 'rgba(212, 97, 11, 0.14)',
+  teal: '#07827a',
+  green: '#07805f',
+  blue: '#1f6fbe',
+  amber: '#b07800',
+  orange: '#c25a00',
+  red: '#c2372d',
+  purple: '#6f36bf',
+  muted: '#7f90a0',
+  grid: 'rgba(20, 45, 65, 0.1)',
+  axis: '#7d8fa0',
+  text: '#40566a',
 };
 
 export function withAlpha(hex: string, alpha: number): string {
@@ -102,12 +102,12 @@ export function areaGradient(hex: string, topAlpha = 0.26): Record<string, unkno
 }
 
 export const TOOLTIP_BASE = {
-  backgroundColor: 'rgba(12, 19, 29, 0.96)',
-  borderColor: '#2a3a4f',
+  backgroundColor: 'rgba(255, 255, 255, 0.98)',
+  borderColor: '#d3dee7',
   borderWidth: 1,
   padding: [10, 12] as [number, number],
-  textStyle: { color: '#e8eff7', fontSize: 12, fontFamily: CHART_FONT },
-  extraCssText: 'border-radius: 10px; box-shadow: 0 14px 40px rgba(0,0,0,.45); backdrop-filter: blur(8px);',
+  textStyle: { color: '#1f3345', fontSize: 12, fontFamily: CHART_FONT },
+  extraCssText: 'border-radius: 10px; box-shadow: 0 14px 40px rgba(20, 45, 65, .18);',
   confine: true,
 };
 
@@ -127,7 +127,7 @@ export const VALUE_AXIS_BASE = {
 
 export const TIME_AXIS_BASE = {
   type: 'time' as const,
-  axisLine: { lineStyle: { color: 'rgba(143,160,181,0.16)' } },
+  axisLine: { lineStyle: { color: 'rgba(20,45,65,0.18)' } },
   axisTick: { show: false },
   axisLabel: { ...AXIS_LABEL_BASE, hideOverlap: true, margin: 12 },
   splitLine: { show: false },

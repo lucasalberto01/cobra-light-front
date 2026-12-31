@@ -2,7 +2,7 @@
   "name": "cobra-light-front",
   "version": "1.0.0",
   "private": true,
-  "description": "Dashboard do Cobra Light: mapa, histórico e diff das ocorrências de energia da Light.",
+  "description": "Monitor Light, by CobraPloy: painel independente com mapa, histórico e mudanças das ocorrências de energia da Light no Rio de Janeiro.",
   "type": "module",
   "scripts": {
     "dev": "vite",

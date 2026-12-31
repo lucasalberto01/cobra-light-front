@@ -87,18 +87,18 @@ export function HistoryPage() {
       tooltip: {
         ...TOOLTIP_BASE,
         trigger: 'axis',
-        axisPointer: { type: 'line', lineStyle: { color: '#42566f', type: 'dashed' } },
+        axisPointer: { type: 'line', lineStyle: { color: '#b9c8d3', type: 'dashed' } },
         formatter: (params: any) => {
           const p = Array.isArray(params) ? params[0] : params;
           const [ms, value] = p.value as [number, number];
           const point = points.find((item) => Date.parse(item.t) === ms);
-          return `<div style="font-size:11px;color:#93a5ba;margin-bottom:5px">${tooltipDate(ms)}</div>
+          return `<div style="font-size:11px;color:#5f7487;margin-bottom:5px">${tooltipDate(ms)}</div>
             <div style="display:flex;gap:14px;align-items:center;font-size:12px">
               <span style="width:8px;height:8px;border-radius:50%;background:${CHART_COLORS.brand};display:inline-block"></span>
-              <span style="color:#c9d5e3">Clientes sem energia</span>
+              <span style="color:#40566a">Clientes sem energia</span>
               <b style="margin-left:auto;font-family:'JetBrains Mono Variable',monospace">${fmtInt(value)}</b>
             </div>
-            ${point ? `<div style="margin-top:4px;font-size:11px;color:#93a5ba">${fmtDec(point.pctWithPower, 3)}% com energia · ${fmtInt(point.occurrences)} ocorrências · ${fmtInt(point.teams)} equipes</div>` : ''}`;
+            ${point ? `<div style="margin-top:4px;font-size:11px;color:#5f7487">${fmtDec(point.pctWithPower, 3)}% com energia · ${fmtInt(point.occurrences)} ocorrências · ${fmtInt(point.teams)} equipes</div>` : ''}`;
         },
       },
       xAxis,
@@ -113,15 +113,15 @@ export function HistoryPage() {
           symbol: 'circle',
           symbolSize: 6,
           lineStyle: { color: CHART_COLORS.brand, width: 2.3 },
-          itemStyle: { color: CHART_COLORS.brand, borderColor: '#0d141d', borderWidth: 2 },
+          itemStyle: { color: CHART_COLORS.brand, borderColor: '#ffffff', borderWidth: 2 },
           areaStyle: { color: areaGradient(CHART_COLORS.brand, 0.25) },
           markLine:
             points.length > 1
               ? {
                   silent: true,
                   symbol: 'none',
-                  lineStyle: { color: 'rgba(197, 242, 77, 0.4)', type: 'dashed', width: 1 },
-                  label: { color: '#9fb0c5', fontSize: 10, formatter: (p: any) => `média ${fmtInt(p.value)}`, position: 'insideEndTop' },
+                  lineStyle: { color: 'rgba(208, 95, 0, 0.4)', type: 'dashed', width: 1 },
+                  label: { color: '#5f7487', fontSize: 10, formatter: (p: any) => `média ${fmtInt(p.value)}`, position: 'insideEndTop' },
                   data: [{ type: 'average' }],
                 }
               : undefined,
@@ -140,13 +140,13 @@ export function HistoryPage() {
         itemWidth: 8,
         itemHeight: 8,
         itemGap: 16,
-        textStyle: { color: '#93a5ba', fontSize: 11, fontFamily: CHART_FONT },
+        textStyle: { color: '#5f7487', fontSize: 11, fontFamily: CHART_FONT },
         data: ['Ocorrências ativas', 'Equipes mobilizadas'],
       },
       tooltip: {
         ...TOOLTIP_BASE,
         trigger: 'axis',
-        axisPointer: { type: 'line', lineStyle: { color: '#42566f', type: 'dashed' } },
+        axisPointer: { type: 'line', lineStyle: { color: '#b9c8d3', type: 'dashed' } },
         formatter: (params: any) => {
           const list = Array.isArray(params) ? params : [params];
           if (!list.length) return '';
@@ -154,10 +154,10 @@ export function HistoryPage() {
           const rows = list
             .map(
               (p: any) =>
-                `<div style="display:flex;align-items:center;gap:8px;font-size:12px;margin-top:4px"><span style="width:8px;height:8px;border-radius:50%;background:${p.color};display:inline-block"></span><span style="color:#c9d5e3">${p.seriesName}</span><b style="margin-left:auto;font-family:'JetBrains Mono Variable',monospace">${fmtInt(p.value[1])}</b></div>`,
+                `<div style="display:flex;align-items:center;gap:8px;font-size:12px;margin-top:4px"><span style="width:8px;height:8px;border-radius:50%;background:${p.color};display:inline-block"></span><span style="color:#40566a">${p.seriesName}</span><b style="margin-left:auto;font-family:'JetBrains Mono Variable',monospace">${fmtInt(p.value[1])}</b></div>`,
             )
             .join('');
-          return `<div style="font-size:11px;color:#93a5ba;margin-bottom:4px">${tooltipDate(ms)}</div>${rows}`;
+          return `<div style="font-size:11px;color:#5f7487;margin-bottom:4px">${tooltipDate(ms)}</div>${rows}`;
         },
       },
       xAxis,
@@ -175,7 +175,7 @@ export function HistoryPage() {
           symbol: 'circle',
           symbolSize: 5,
           lineStyle: { color: CHART_COLORS.blue, width: 2 },
-          itemStyle: { color: CHART_COLORS.blue, borderColor: '#0d141d', borderWidth: 1.5 },
+          itemStyle: { color: CHART_COLORS.blue, borderColor: '#ffffff', borderWidth: 1.5 },
           areaStyle: { color: areaGradient(CHART_COLORS.blue, 0.14) },
         },
         {
@@ -188,7 +188,7 @@ export function HistoryPage() {
           symbol: 'circle',
           symbolSize: 5,
           lineStyle: { color: CHART_COLORS.amber, width: 1.8 },
-          itemStyle: { color: CHART_COLORS.amber, borderColor: '#0d141d', borderWidth: 1.5 },
+          itemStyle: { color: CHART_COLORS.amber, borderColor: '#ffffff', borderWidth: 1.5 },
         },
       ],
     };
@@ -215,7 +215,7 @@ export function HistoryPage() {
     <div className="page-stack">
       <PageHeader
         title="Histórico"
-        subtitle="Cada coleta é uma fotografia dos indicadores da Light. Aqui estão as séries temporais, as variações e o registro de cada atualização — o histórico começa na primeira coleta do Cobra Light."
+        subtitle="Cada coleta é uma fotografia dos indicadores da Light. Aqui estão as séries temporais, as variações e o registro de cada atualização — o histórico começa na primeira coleta do Monitor Light."
         actions={
           <>
             <span className="header-chip"><Database size={14} /> {fmtInt(snapshotsQuery.data?.total ?? 0)} coletas armazenadas</span>

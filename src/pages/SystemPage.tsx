@@ -414,7 +414,7 @@ export function SystemPage() {
               <div className="settings-group">
                 <div className="settings-group-head">
                   <h3><Zap size={14} /> Limites de impacto (clientes sem energia)</h3>
-                  <p>Definem a cor de cada bairro/município no mapa e nos selos de impacto. São uma classificação própria do Cobra Light, separada do status oficial da Light.</p>
+                  <p>Definem a cor de cada bairro/município no mapa e nos selos de impacto. São uma classificação própria do Monitor Light (CobraPloy), separada do status oficial da Light.</p>
                 </div>
                 <div className="threshold-grid">
                   <label className="settings-field threshold-attention"><span><i /> Atenção a partir de</span><input type="number" min={0} step={1} value={form.attention} onChange={(event) => setForm({ ...form, attention: event.target.value })} /></label>
@@ -567,7 +567,7 @@ export function SystemPage() {
       </Panel>
 
       <footer className="page-footnote">
-        <span><strong>Privacidade e uso:</strong> o Cobra Light consulta apenas endpoints públicos do Mapa de Ocorrências da Light. Não há dados pessoais de consumidores. As ocorrências são números de protocolo, bairro, município, situação, duração, clientes afetados e equipes.</span>
+        <span><strong>Privacidade e uso:</strong> o Monitor Light (painel independente da CobraPloy) consulta apenas endpoints públicos do Mapa de Ocorrências da Light. Não há dados pessoais de consumidores. As ocorrências são números de protocolo, bairro, município, situação, duração, clientes afetados e equipes.</span>
         <span><strong>Arquitetura:</strong> React + Vite no frontend, API Express com PostgreSQL (ou SQLite local sem <code>DATABASE_URL</code>) e cache Redis opcional no backend, ECharts e MapLibre GL sobre OpenStreetMap. Variáveis de ambiente ficam em <code>.env</code> (veja <code>.env.example</code>).</span>
       </footer>
     </div>

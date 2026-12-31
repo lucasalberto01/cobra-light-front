@@ -28,7 +28,7 @@ export async function apiGet<T>(path: string, params?: Record<string, ParamValue
     res = await fetch(apiUrl(path, params), { headers: { Accept: 'application/json', ...adminHeader() }, signal });
   } catch (error) {
     if ((error as Error).name === 'AbortError') throw error;
-    throw new ApiClientError('Não foi possível falar com a API do Cobra Light. Verifique se o backend está em execução e se VITE_API_URL aponta para ele.', 0);
+    throw new ApiClientError('Não foi possível falar com a API do Monitor Light. Verifique se o backend está em execução e se VITE_API_URL aponta para ele.', 0);
   }
   let payload: unknown = null;
   try {
@@ -55,7 +55,7 @@ export async function apiSend<T>(path: string, method: 'POST' | 'PUT', body?: un
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
-    throw new ApiClientError('Não foi possível falar com a API do Cobra Light.', 0);
+    throw new ApiClientError('Não foi possível falar com a API do Monitor Light.', 0);
   }
   let payload: unknown = null;
   try {

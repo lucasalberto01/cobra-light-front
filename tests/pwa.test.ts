@@ -11,16 +11,17 @@ function pngSize(file: string): { width: number; height: number } {
   return { width: buffer.readUInt32BE(16), height: buffer.readUInt32BE(20) };
 }
 
-describe('PWA do Cobra Light', () => {
+describe('PWA do Monitor Light', () => {
   it('tem manifest instalável com nome, cores, escopo e modo standalone', () => {
     const manifest = JSON.parse(fs.readFileSync(path.join(root, 'public', 'manifest.json'), 'utf8'));
-    expect(manifest.name).toContain('Cobra Light');
-    expect(manifest.short_name).toBe('Cobra Light');
+    expect(manifest.name).toBe('Monitor Light · by CobraPloy');
+    expect(manifest.short_name).toBe('Monitor Light');
+    expect(manifest.description).toContain('Painel independente da CobraPloy');
     expect(manifest.start_url).toBe('/');
     expect(manifest.scope).toBe('/');
     expect(manifest.display).toBe('standalone');
-    expect(manifest.theme_color).toBe('#070b11');
-    expect(manifest.background_color).toBe('#070b11');
+    expect(manifest.theme_color).toBe('#ffffff');
+    expect(manifest.background_color).toBe('#f3f6f8');
     expect(manifest.lang).toBe('pt-BR');
     expect(manifest.icons.map((icon: { sizes: string }) => icon.sizes)).toEqual(expect.arrayContaining(['192x192', '512x512']));
     expect(manifest.icons.some((icon: { purpose?: string }) => icon.purpose === 'maskable')).toBe(true);
@@ -38,8 +39,9 @@ describe('PWA do Cobra Light', () => {
     expect(html).toContain('rel="manifest" href="/manifest.json"');
     expect(html).toContain('rel="apple-touch-icon"');
     expect(html).toContain('name="apple-mobile-web-app-capable" content="yes"');
-    expect(html).toContain('name="theme-color" content="#070b11"');
+    expect(html).toContain('name="theme-color" content="#ffffff"');
     expect(html).toContain('viewport-fit=cover');
+    expect(html).toContain('name="apple-mobile-web-app-title" content="Monitor Light"');
   });
 
   it('service worker versiona o cache, atualiza sozinho e protege o SSE', () => {

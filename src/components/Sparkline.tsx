@@ -9,7 +9,7 @@ interface SparklineProps {
 }
 
 /** Mini gráfico SVG leve para os cartões de KPI (sem dependências). */
-export function Sparkline({ values, color = '#c5f24d', height = 34, showDot = true, ariaLabel }: SparklineProps) {
+export function Sparkline({ values, color = '#d4610b', height = 34, showDot = true, ariaLabel }: SparklineProps) {
   const rawId = useId();
   const gradientId = `spark-${rawId.replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const model = useMemo(() => {
@@ -54,7 +54,7 @@ export function Sparkline({ values, color = '#c5f24d', height = 34, showDot = tr
         <path d={model.line} fill="none" stroke={color} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
       ) : null}
       {showDot && model.last ? (
-        <circle cx={model.last.x} cy={model.last.y} r="2.1" fill={color} stroke="#0d141d" strokeWidth="0.9" vectorEffect="non-scaling-stroke" />
+        <circle cx={model.last.x} cy={model.last.y} r="2.1" fill={color} stroke="#ffffff" strokeWidth="0.9" vectorEffect="non-scaling-stroke" />
       ) : null}
     </svg>
   );

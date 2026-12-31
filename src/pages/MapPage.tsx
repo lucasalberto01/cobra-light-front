@@ -16,11 +16,9 @@ import {
   MapPin,
   Maximize2,
   Minimize2,
-  Moon,
   RotateCcw,
   Search,
   Siren,
-  Sun,
   Timer,
   Users,
   X,
@@ -83,7 +81,6 @@ export function MapPage() {
   const selectedKey = searchParams.get('region');
   const snapshotId = searchParams.get('snapshot') ? Number(searchParams.get('snapshot')) : null;
   const [metric, setMetric] = useState<MapMetric>('impact');
-  const [basemap, setBasemap] = useState<'dark' | 'light'>('dark');
   const [query, setQuery] = useState('');
   const [selectedOccurrence, setSelectedOccurrence] = useState<string | null>(null);
   const [expanded, setExpanded] = useState(false);
@@ -168,7 +165,7 @@ export function MapPage() {
         formatter: (params: any) => {
           const p = Array.isArray(params) ? params[0] : params;
           const [ms, value] = p.value as [number, number];
-          return `<div style="font-size:11px;color:#93a5ba;margin-bottom:3px">${formatDateTime(new Date(ms).toISOString())}</div><b style="font-family:'JetBrains Mono Variable',monospace">${fmtInt(value)}</b> clientes sem energia`;
+          return `<div style="font-size:11px;color:#5f7487;margin-bottom:3px">${formatDateTime(new Date(ms).toISOString())}</div><b style="font-family:'JetBrains Mono Variable',monospace">${fmtInt(value)}</b> clientes sem energia`;
         },
       },
       xAxis: { ...TIME_AXIS_BASE, axisLabel: { ...TIME_AXIS_BASE.axisLabel, formatter: (value: number) => formatHM(value), hideOverlap: true } },
@@ -182,7 +179,7 @@ export function MapPage() {
           symbol: 'circle',
           symbolSize: 5,
           lineStyle: { color: CHART_COLORS.brand, width: 2 },
-          itemStyle: { color: CHART_COLORS.brand, borderColor: '#0e141d', borderWidth: 1.5 },
+          itemStyle: { color: CHART_COLORS.brand, borderColor: '#ffffff', borderWidth: 1.5 },
           areaStyle: { color: areaGradient(CHART_COLORS.brand, 0.22) },
         },
       ],
@@ -352,16 +349,6 @@ export function MapPage() {
               <button
                 type="button"
                 className="btn btn-secondary btn-sm"
-                onClick={() => setBasemap((current) => (current === 'dark' ? 'light' : 'dark'))}
-                title="Alternar entre basemap escuro (CARTO/OSM) e OpenStreetMap padrão"
-                aria-label={basemap === 'dark' ? 'Usar mapa claro' : 'Usar mapa escuro'}
-              >
-                {basemap === 'dark' ? <Sun size={14} /> : <Moon size={14} />}
-                <span className="map-action-label">{basemap === 'dark' ? 'Mapa claro' : 'Mapa escuro'}</span>
-              </button>
-              <button
-                type="button"
-                className="btn btn-secondary btn-sm"
                 onClick={() => setExpanded((current) => !current)}
                 title={expanded ? 'Sair da tela cheia (Esc)' : 'Abrir o mapa em tela cheia'}
                 aria-label={expanded ? 'Sair da tela cheia' : 'Abrir o mapa em tela cheia'}
@@ -390,7 +377,6 @@ export function MapPage() {
                 level={level}
                 metric={metric}
                 thresholds={thresholds}
-                basemap={basemap}
                 selectedKey={selectedKey}
                 onSelect={(key) => updateParams({ region: key })}
                 showLegend
@@ -624,7 +610,7 @@ function historyChartOption(detail: RegionDetailResponse): EChartsOption {
       formatter: (params: any) => {
         const p = Array.isArray(params) ? params[0] : params;
         const [ms, value] = p.value as [number, number];
-        return `<div style="font-size:11px;color:#93a5ba;margin-bottom:3px">${formatDateTime(new Date(ms).toISOString())}</div><b style="font-family:'JetBrains Mono Variable',monospace">${fmtInt(value)}</b> clientes sem energia`;
+        return `<div style="font-size:11px;color:#5f7487;margin-bottom:3px">${formatDateTime(new Date(ms).toISOString())}</div><b style="font-family:'JetBrains Mono Variable',monospace">${fmtInt(value)}</b> clientes sem energia`;
       },
     },
     xAxis: { ...TIME_AXIS_BASE, axisLabel: { ...TIME_AXIS_BASE.axisLabel, formatter: (value: number) => formatHM(value), hideOverlap: true } },
@@ -638,7 +624,7 @@ function historyChartOption(detail: RegionDetailResponse): EChartsOption {
         symbol: 'circle',
         symbolSize: 5,
         lineStyle: { color: CHART_COLORS.brand, width: 2 },
-        itemStyle: { color: CHART_COLORS.brand, borderColor: '#0e141d', borderWidth: 1.5 },
+        itemStyle: { color: CHART_COLORS.brand, borderColor: '#ffffff', borderWidth: 1.5 },
         areaStyle: { color: areaGradient(CHART_COLORS.brand, 0.22) },
       },
     ],
