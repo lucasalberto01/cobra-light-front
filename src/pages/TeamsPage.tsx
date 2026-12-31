@@ -22,7 +22,7 @@ import {
 import { PageHeader } from '@/components/PageHeader';
 import { Panel } from '@/components/Panel';
 import { Segmented } from '@/components/Segmented';
-import { SituationBadge } from '@/components/Badges';
+import { OccurrenceSituationBadge } from '@/components/Badges';
 import { SafeMapView, type MapLabelOverrides } from '@/components/MapView';
 import { OccurrenceDrawer } from '@/components/OccurrenceDrawer';
 import { EmptyState, ErrorState, PanelSkeleton } from '@/components/Feedback';
@@ -36,6 +36,7 @@ import {
   TEAM_ACTIVITY_RANGE_OPTIONS,
   TEAM_SORT_OPTIONS,
   compareTeamOccurrences,
+  occurrenceSituationDisplay,
   sortTeamPlaces,
   sortTeams,
   teamSortMeta,
@@ -44,7 +45,7 @@ import {
   type TeamSortDir,
   type TeamSortKey,
 } from '@/lib/teams';
-import { normalizeText, prettyName } from '@shared/normalize';
+import { normalizeText, prettyName, situationLabel } from '@shared/normalize';
 import type {
   RegionRow,
   TeamActivityResponse,
@@ -727,7 +728,7 @@ function TeamDetailContent({
                     <button type="button" key={occ.number} className="team-current-row" onClick={() => onOccurrence(occ.number)}>
                       <span className="team-current-top">
                         <b className="mono team-current-number">#{occ.number}</b>
-                        <SituationBadge situation={occ.situation} />
+                        <OccurrenceSituationBadge situation={occ.situation} active />
                       </span>
                       <span className="team-current-place">
                         <strong>{prettyName(occ.neighborhood)}</strong>
@@ -847,7 +848,7 @@ function TeamDetailContent({
                               <button type="button" key={occ.number} className="team-place-occ" onClick={() => onOccurrence(occ.number)}>
                                 <span className="team-place-occ-head">
                                   <b className="mono">#{occ.number}</b>
-                                  <SituationBadge situation={occ.situation} />
+                                  <OccurrenceSituationBadge situation={occ.situation} active={occ.active} />
                                   {occ.active ? <span className="team-state-tag is-active">Ativa agora</span> : null}
                                 </span>
                                 <span className="team-place-occ-meta">
@@ -876,8 +877,11 @@ function TeamDetailContent({
                 <button type="button" key={occ.number} className="team-history-card" onClick={() => onOccurrence(occ.number)}>
                   <span className="team-history-head">
                     <span className="mono team-history-number">#{occ.number}</span>
-                    <SituationBadge situation={occ.situation} />
-                    <span className={clsx('team-state-tag', occ.active && 'is-active')}>{occ.active ? 'Ativa agora' : 'Encerrada'}</span>
+                    <OccurrenceSituationBadge situation={occ.situation} active={occ.active} />
+                    {occ.active ? <span className="team-state-tag is-active">Ativa agora</span> : null}
+                    {occurrenceSituationDisplay(occ.situation, occ.active, situationLabel).lastSituation ? (
+                      <span className="team-history-last">última situação: {situationLabel(occ.situation).toLowerCase()}</span>
+                    ) : null}
                   </span>
                   <span className="team-history-place">
                     <strong>{prettyName(occ.neighborhood)}</strong>

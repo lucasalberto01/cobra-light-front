@@ -72,6 +72,30 @@ export function occurrenceRank(occ: Pick<TeamOccurrenceHistory, 'active' | 'situ
   return occ.situationKey === 'EM_PREPARACAO' ? 1 : 2;
 }
 
+const CLOSED_SITUATIONS = new Set(['CONCLUIDA', 'ENCERRADA', 'NORMALIZADA']);
+
+/**
+ * Como mostrar a situação de uma ocorrência. A fonte da Light só publica estados abertos:
+ * quando a ocorrência sai da lista ativa, a última situação gravada fica congelada no histórico.
+ * Fora da lista, mostra "Finalizada" e guarda a última situação apenas como observação.
+ */
+export function occurrenceSituationDisplay(
+  situation: string,
+  active: boolean,
+  label: (value: string) => string,
+): { finalized: boolean; text: string; lastSituation: string | null; title: string } {
+  const key = situation.toUpperCase().replace(/\s+/g, '_');
+  const last = label(situation);
+  if (active) return { finalized: false, text: last, lastSituation: null, title: last };
+  if (CLOSED_SITUATIONS.has(key)) return { finalized: false, text: last, lastSituation: null, title: last };
+  return {
+    finalized: true,
+    text: 'Finalizada',
+    lastSituation: last,
+    title: `Saiu da lista ativa da Light. Última situação registrada: ${last}.`,
+  };
+}
+
 /** Ordem das ocorrências da equipe: as em campo primeiro, depois a última atuação, o impacto e o número. */
 export function compareTeamOccurrences(a: TeamOccurrenceHistory, b: TeamOccurrenceHistory): number {
   return occurrenceRank(a) - occurrenceRank(b) || b.lastSeenAt.localeCompare(a.lastSeenAt) || b.affected - a.affected || a.number.localeCompare(b.number);

@@ -3,6 +3,7 @@ import clsx from 'clsx';
 import { IMPACT_META, type ImpactLevel } from '@shared/impact';
 import { situationLabel, occurrenceTypeLabel } from '@shared/normalize';
 import { formatDeltaValue, toneForDelta, type DeltaFormat } from '@/lib/format';
+import { occurrenceSituationDisplay } from '@/lib/teams';
 
 interface DeltaChipProps {
   value: number | null | undefined;
@@ -56,6 +57,21 @@ export function SituationBadge({ situation, label }: { situation: string; label?
     <span className={clsx('situation-badge', SITUATION_CLASS[key] ?? 'sit-outro')}>
       <i aria-hidden="true" />
       {label ?? situationLabel(situation)}
+    </span>
+  );
+}
+
+/**
+ * Situação de uma ocorrência considerando se ela ainda está na lista ativa:
+ * fora da lista, aparece como Finalizada (veja occurrenceSituationDisplay).
+ */
+export function OccurrenceSituationBadge({ situation, active }: { situation: string; active: boolean }) {
+  const display = occurrenceSituationDisplay(situation, active, situationLabel);
+  if (!display.finalized) return <SituationBadge situation={situation} />;
+  return (
+    <span className="situation-badge sit-concluida" title={display.title}>
+      <i aria-hidden="true" />
+      {display.text}
     </span>
   );
 }

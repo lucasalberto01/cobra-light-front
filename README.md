@@ -7,7 +7,7 @@ Painel **Monitor Light**, um site independente da **CobraPloy** que mostra em te
 - **Mobile + PWA:** layout Mobile First com barra inferior, cartões, filtros e detalhes do mapa em folhas deslizantes; instalável no Android/iPhone com cache dos arquivos estáticos e dos últimos dados da API para consulta offline.
 - **Identidade visual:** tema claro inspirado no site da Light (branco, azul, verde-água e laranja), com marca própria e assinatura **by CobraPloy** sempre visível. Inclui **tema escuro** alternável pelo botão de sol/lua no topo.
 - **SEO:** título e descrição voltados a “falta de energia na área da Light”, metadados por rota, Open Graph/Twitter, imagem de compartilhamento 1200×630, `robots.txt`, `sitemap.xml` e dados estruturados.
-- **Testes:** Vitest — 8 arquivos, 36 testes (formatação, URL da API, geolocalização por polígonos, PWA, SEO, tema claro/escuro, filtro de período do histórico e ordenação de equipes).
+- **Testes:** Vitest — 8 arquivos, 42 testes (formatação, URL da API, geolocalização por polígonos, PWA, SEO, tema claro/escuro, filtro de período do histórico, ordenação de equipes e situação de ocorrências finalizadas).
 
 ---
 
@@ -85,7 +85,7 @@ O detalhe da equipe fica em um só painel, com cabeçalho de números-chave e ab
 - **Ativas agora:** ocorrências da coleta atual com a equipe, com atalho para o drawer de detalhes.
 - **Filtro por região:** a tela aceita `?municipality=&neighborhood=` (usado pelos links do painel de bairro/município no mapa) e mostra apenas as equipes com atuação atual no recorte, com um chip para limpar o filtro. Os indicadores de cada equipe continuam globais.
 - **Lugares por onde passou:** mapa dos bairros visitados colorido pelo número de atuações da equipe no histórico, ao lado de uma lista ordenável (**Por ocorrências** ou **Mais recentes**) com **primeiro e último registro com data e hora**, ocorrências distintas, quantas seguem ativas e o botão **Ver protocolos**, que lista as ocorrências do bairro (com horário de entrada/saída) e abre o drawer individual.
-- **Histórico de ocorrências atendidas:** cada ocorrência que a equipe atendeu, com clientes, duração, coletas acompanhadas, número de entradas, hora de entrada, hora de saída e equipe na última coleta.
+- **Histórico de ocorrências atendidas:** cada ocorrência que a equipe atendeu, com clientes, duração, coletas acompanhadas, número de entradas, hora de entrada, hora de saída e equipe na última coleta. A fonte da Light só publica situações abertas (em preparação, em deslocamento e em execução): quando a ocorrência sai da lista ativa, ela aparece como **Finalizada** (também no drawer da ocorrência) e a última situação gravada fica como observação — assim uma ocorrência encerrada não fica exibida como "Em execução".
 - **Entradas e saídas:** linha cronológica agrupada por dia (horário de Brasília) de quando a equipe entrou ou saiu de cada ocorrência. A saída é detectada quando a equipe não aparece na ocorrência na coleta seguinte — inclusive se voltar depois (saída intermediária) — ou quando a ocorrência sai da lista ativa. A duração usa o valor informado pela Light na última coleta em que a equipe estava na ocorrência.
 
 Na **Visão geral**, o painel **Mudanças recentes** fica logo abaixo dos indicadores, antes do mapa e dos rankings, em duas colunas no desktop e uma no celular. Quando a fonte da Light fica um tempo sem publicar atualização, o coletor continua registrando coletas idênticas; os indicadores então comparam com a última coleta em que houve mudança real (`baselineForDelta`), mostrando o rótulo `vs. coleta #N` e um aviso no topo em vez de exibir tudo zerado.
@@ -155,7 +155,7 @@ Com `VITE_API_URL=https://cobra-light-back.exemplo.com`, todas as chamadas HTTP,
 ## Testes
 
 ```bash
-npm test             # Vitest: 8 arquivos, 36 testes
+npm test             # Vitest: 8 arquivos, 42 testes
 npm run test:watch
 npm run typecheck
 npm run verify       # typecheck + testes + build de produção

@@ -6,8 +6,9 @@ import { fmtDec, fmtHours, fmtInt, formatDateTime, formatHM, formatRelative } fr
 import { useEscape } from '@/lib/hooks';
 import { situationLabel } from '@shared/normalize';
 import type { OccurrenceDetailResponse } from '@shared/types';
+import { occurrenceSituationDisplay } from '@/lib/teams';
 import { ErrorState } from './Feedback';
-import { SituationBadge, TypeBadge } from './Badges';
+import { OccurrenceSituationBadge, TypeBadge } from './Badges';
 import { Chart, CHART_COLORS, CHART_FONT, TIME_AXIS_BASE, TOOLTIP_BASE, VALUE_AXIS_BASE } from './Chart';
 import type { EChartsOption } from 'echarts';
 
@@ -101,7 +102,10 @@ function OccurrenceDetail({ detail, option }: { detail: OccurrenceDetailResponse
       {!detail.active ? (
         <div className="notice notice-warning">
           <AlertTriangle size={15} />
-          <span>Esta ocorrência não aparece na coleta selecionada. Exibindo o último registro conhecido do histórico.</span>
+          <span>
+            Esta ocorrência saiu da lista ativa da Light e é considerada finalizada. Exibindo o último registro conhecido do histórico
+            {occurrenceSituationDisplay(o.situation, false, situationLabel).lastSituation ? ` (última situação registrada: ${situationLabel(o.situation).toLowerCase()})` : ''}.
+          </span>
         </div>
       ) : null}
 
@@ -113,7 +117,7 @@ function OccurrenceDetail({ detail, option }: { detail: OccurrenceDetailResponse
           <div className="detail-hero-label">Clientes afetados</div>
           <div className="detail-hero-value mono">{fmtInt(o.affected)}</div>
           <div className="detail-badges">
-            <SituationBadge situation={o.situation} />
+            <OccurrenceSituationBadge situation={o.situation} active={detail.active} />
             <TypeBadge type={o.type} />
           </div>
         </div>

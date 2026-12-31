@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { TeamOccurrenceHistory, TeamPlace, TeamSummary } from '../src/shared/types';
-import { compareTeamOccurrences, sortTeamPlaces, sortTeams, teamSortMeta, TEAM_SORT_OPTIONS } from '../src/lib/teams';
+import { compareTeamOccurrences, occurrenceSituationDisplay, sortTeamPlaces, sortTeams, teamSortMeta, TEAM_SORT_OPTIONS } from '../src/lib/teams';
+import { situationLabel } from '../src/shared/normalize';
 
 function team(partial: Partial<TeamSummary> & { team: string }): TeamSummary {
   return {
@@ -126,5 +127,25 @@ describe('ordem das ocorrências da equipe', () => {
       occurrence({ number: '5', active: true, situationKey: 'CONCLUIDA', lastSeenAt: '2026-12-31T21:30:00.000Z', affected: 3 }),
     ];
     expect([...list].sort(compareTeamOccurrences).map((o) => o.number)).toEqual(['3', '4', '2', '5', '1']);
+  });
+});
+
+describe('situação de ocorrências fora da lista ativa', () => {
+  it('mostra a situação real enquanto a ocorrência está ativa', () => {
+    const active = occurrenceSituationDisplay('EM EXECUCAO', true, situationLabel);
+    expect(active).toMatchObject({ finalized: false, text: 'Em execução', lastSituation: null });
+  });
+
+  it('mostra Finalizada quando a ocorrência sai da lista, guardando a última situação como observação', () => {
+    const ended = occurrenceSituationDisplay('EM EXECUCAO', false, situationLabel);
+    expect(ended).toMatchObject({ finalized: true, text: 'Finalizada', lastSituation: 'Em execução' });
+    expect(ended.title).toContain('Em execução');
+    expect(occurrenceSituationDisplay('EM PREPARACAO', false, situationLabel).text).toBe('Finalizada');
+    expect(occurrenceSituationDisplay('EM DESLOCAMENTO', false, situationLabel).lastSituation).toBe('Em deslocamento');
+  });
+
+  it('não reclassifica uma situação que já é finalizada na fonte', () => {
+    const closed = occurrenceSituationDisplay('CONCLUIDA', false, situationLabel);
+    expect(closed).toMatchObject({ finalized: false, text: 'Concluída', lastSituation: null });
   });
 });
