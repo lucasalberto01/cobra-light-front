@@ -243,7 +243,7 @@ export function TeamsPage() {
         subtitle="Carga das equipes de campo agora e ao longo do tempo. Escolha uma equipe para ver onde atuou e quando."
         actions={
           data?.snapshot ? (
-            <span className="header-chip"><CalendarClock size={14} /> Coleta #{data.snapshot.id} · {formatDateTime(data.snapshot.collectedAt)}</span>
+            <span className="header-chip team-live"><i aria-hidden="true" />Coleta #{data.snapshot.id} · {formatDateTime(data.snapshot.collectedAt)}</span>
           ) : undefined
         }
       />
@@ -271,7 +271,7 @@ export function TeamsPage() {
           <div className="teams-overview">
             <Panel
               title="Panorama agora"
-              subtitle={hasRegionFilter ? `Recorte: ${filterLabel}` : `Coleta #${data.snapshot.id}`}
+              subtitle={hasRegionFilter ? `Recorte: ${filterLabel}` : 'Situação da coleta mais recente'}
               bodyClassName="team-panorama-body"
             >
               <div className="team-panorama">
@@ -535,15 +535,20 @@ function TeamsActivityChart({
         />
       ) : (
         <>
-          {coversAllHistory && range !== 'all' ? (
-            <p className="team-chart-note">
-              Histórico ainda curto: {fmtInt(data?.totalSnapshots ?? 0)} coleta{(data?.totalSnapshots ?? 0) === 1 ? '' : 's'} desde {formatDateTime(data?.historyStartsAt)}. “{TEAM_ACTIVITY_RANGE_LABEL[range]}” mostra o mesmo intervalo de “Tudo”.
-            </p>
-          ) : null}
           <div className="team-chart-meta">
-            <span className="team-chart-window">
-              {fmtInt(data?.snapshotsInRange ?? 0)} coleta{(data?.snapshotsInRange ?? 0) === 1 ? '' : 's'} · {formatDateTime(firstPoint.t)} → {formatDateTime(lastPoint.t)}
-            </span>
+            <div className="team-chart-left">
+              <span className="team-chart-window">
+                {fmtInt(data?.snapshotsInRange ?? 0)} coleta{(data?.snapshotsInRange ?? 0) === 1 ? '' : 's'} · {formatDateTime(firstPoint.t)} → {formatDateTime(lastPoint.t)}
+              </span>
+              {coversAllHistory && range !== 'all' ? (
+                <span
+                  className="team-chart-tag"
+                  title={`O histórico começou em ${formatDateTime(data?.historyStartsAt)}. Por isso “${TEAM_ACTIVITY_RANGE_LABEL[range]}” mostra o mesmo intervalo de “Tudo”.`}
+                >
+                  Histórico curto · igual a “Tudo”
+                </span>
+              ) : null}
+            </div>
             <div className="chart-head-stats">
               <span><small>Mín.</small><b className="mono">{fmtInt(minValue)}</b></span>
               <span><small>Máx.</small><b className="mono">{fmtInt(maxValue)}</b></span>
