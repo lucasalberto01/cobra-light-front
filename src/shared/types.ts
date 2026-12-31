@@ -319,7 +319,19 @@ export interface SystemResponse {
   counts: { snapshots: number; occurrenceRows: number; events: number; positiveEvents: number; negativeEvents: number; municipalities: number; neighborhoods: number; geoPolygons: number };
   database: { path: string; sizeBytes: number };
   sources: Array<{ key: string; label: string; url: string; description: string; latencyMs: number | null; bytes: number | null; ok: boolean; updatedAt: string | null; records: number | null }>;
-  runs: Array<{ id: number; startedAt: string; finishedAt: string | null; status: string; durationMs: number; snapshotId: number | null; error: string | null; trigger: string }>;
+  runs: Array<{
+    id: number;
+    startedAt: string;
+    finishedAt: string | null;
+    status: string;
+    durationMs: number;
+    snapshotId: number | null;
+    error: string | null;
+    trigger: string;
+    changeStatus: SnapshotChangeStatus | null;
+    eventCount: number;
+  }>;
+  changeStats: SnapshotChangeStats;
   coverage: GeoCoverage;
   thresholds: ImpactThresholds;
   intervalSeconds: number;

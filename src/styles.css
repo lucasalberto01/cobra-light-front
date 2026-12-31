@@ -1822,6 +1822,8 @@ button.mobile-card:active { border-color: rgba(197, 242, 77, 0.24); }
 .snapshot-change-tag.is-changed { border-color: rgba(61, 220, 151, 0.22); background: rgba(61, 220, 151, 0.09); color: var(--good); }
 .snapshot-change-tag.is-unchanged { border-color: rgba(143, 160, 181, 0.14); background: rgba(143, 160, 181, 0.08); color: var(--text-3); }
 .snapshot-change-tag.is-baseline { border-color: rgba(99, 179, 237, 0.18); background: rgba(99, 179, 237, 0.09); color: #a4d2f6; }
+.run-change-cell .snapshot-change-tag { margin-left: 0; }
+.runs-table { min-width: 1120px; }
 
 @media (max-width: 760px) {
   .snapshot-change-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }

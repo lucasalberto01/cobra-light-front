@@ -28,7 +28,7 @@ import { Panel } from '@/components/Panel';
 import { EmptyState, ErrorState, PanelSkeleton, Skeleton } from '@/components/Feedback';
 import { apiGet, apiSend, apiUrl, invalidateLiveData, manualCollectState, QUERY_KEYS } from '@/lib/api';
 import { clearAdminToken, setAdminToken } from '@/lib/admin';
-import { fmtDec, fmtInt, formatBytes, formatCountdown, formatDateTime, formatHM, formatLatency, formatRelative } from '@/lib/format';
+import { fmtDec, fmtDuration, fmtInt, formatBytes, formatCountdown, formatDateTime, formatHM, formatLatency, formatRelative } from '@/lib/format';
 import { useNow } from '@/lib/hooks';
 import { useToast } from '@/components/Toast';
 import type { SettingsResponse, SystemResponse } from '@shared/types';
@@ -494,7 +494,16 @@ export function SystemPage() {
         icon={<Activity size={16} />}
         flush
         bodyClassName="runs-body"
-        action={<span className="header-chip header-chip-sm"><Timer size={13} /> {formatLatency(data.collector.avgDurationMs)} de média</span>}
+        action={
+          <>
+            {data.changeStats.avgChangeIntervalSeconds !== null ? (
+              <span className="header-chip header-chip-sm" title="Tempo médio entre coletas em que os dados realmente mudaram">
+                <Clock3 size={13} /> Muda a cada {fmtDuration(data.changeStats.avgChangeIntervalSeconds)}
+              </span>
+            ) : null}
+            <span className="header-chip header-chip-sm"><Timer size={13} /> {formatLatency(data.collector.avgDurationMs)} de média</span>
+          </>
+        }
       >
         {data.runs.length ? (
           <div className="table-scroll">
@@ -506,6 +515,7 @@ export function SystemPage() {
                   <th>Concluída em</th>
                   <th className="align-right">Duração</th>
                   <th className="align-right">Snapshot</th>
+                  <th>Resultado da coleta</th>
                   <th>Gatilho</th>
                   <th>Status</th>
                   <th>Erro</th>
@@ -519,6 +529,24 @@ export function SystemPage() {
                     <td className="mono muted">{run.finishedAt ? formatDateTime(run.finishedAt) : '—'}</td>
                     <td className="align-right mono">{formatLatency(run.durationMs)}</td>
                     <td className="align-right mono">{run.snapshotId ? `#${run.snapshotId}` : <span className="muted">—</span>}</td>
+                    <td className="run-change-cell">
+                      {run.snapshotId && run.changeStatus ? (
+                        <span
+                          className={`snapshot-change-tag is-${run.changeStatus}`}
+                          title={
+                            run.changeStatus === 'changed'
+                              ? `${run.eventCount} mudança${run.eventCount === 1 ? '' : 's'} detectada${run.eventCount === 1 ? '' : 's'} nesta coleta.`
+                              : run.changeStatus === 'unchanged'
+                                ? 'Os dados repetem os da coleta anterior — nenhuma mudança detectada.'
+                                : 'Primeira coleta do histórico; serve de base para as próximas.'
+                          }
+                        >
+                          {run.changeStatus === 'baseline' ? 'Linha de base' : run.changeStatus === 'unchanged' ? 'Igual à anterior' : `Mudou${run.eventCount ? ` · ${run.eventCount}` : ''}`}
+                        </span>
+                      ) : (
+                        <span className="muted">—</span>
+                      )}
+                    </td>
                     <td>{TRIGGER_LABEL[run.trigger] ?? run.trigger}</td>
                     <td>
                       {run.status === 'success' ? (
