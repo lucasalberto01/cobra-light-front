@@ -56,7 +56,7 @@ A tela **Equipes** (`/equipes`) lista todas as equipes encontradas nas coletas, 
 - **Histórico de ocorrências atendidas:** cada ocorrência que a equipe atendeu, com clientes, duração, coletas acompanhadas, número de entradas, hora de entrada, hora de saída e equipe na última coleta.
 - **Entradas e saídas:** linha cronológica de quando a equipe entrou ou saiu de cada ocorrência. A saída é detectada quando a equipe deixa de aparecer na ocorrência ou quando a ocorrência sai da lista ativa; o tempo médio usa a duração informada na última coleta em que a equipe estava na ocorrência.
 
-Na **Visão geral**, o painel **Mudanças recentes** foi movido para logo abaixo dos indicadores, antes do mapa e dos rankings, em duas colunas no desktop e uma no celular.
+Na **Visão geral**, o painel **Mudanças recentes** fica logo abaixo dos indicadores, antes do mapa e dos rankings, em duas colunas no desktop e uma no celular. Quando a fonte da Light fica um tempo sem publicar atualização, o coletor continua registrando coletas idênticas; os indicadores então comparam com a última coleta em que houve mudança real (`baselineForDelta`), mostrando o rótulo `vs. coleta #N` e um aviso no topo em vez de exibir tudo zerado.
 
 ### Mobile First e PWA
 

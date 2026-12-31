@@ -234,7 +234,8 @@ export function OverviewPage() {
   }
 
   const s = data.snapshot;
-  const prev = data.previous;
+  const prev = data.baselineForDelta ?? data.previous;
+  const deltaLabel = data.previous && prev && prev.id !== data.previous.id ? `vs. coleta #${prev.id}` : 'vs. coleta anterior';
   const history = data.history;
   const deltaAffected = prev ? s.customersAffected - prev.customersAffected : null;
   const deltaPctPower = prev ? s.pctWithPower - prev.pctWithPower : null;
@@ -283,6 +284,7 @@ export function OverviewPage() {
           icon={<Zap size={18} />}
           accent={CHART_COLORS.brand}
           delta={deltaAffected}
+          deltaLabel={deltaLabel}
           higherIsBetter={false}
           sparkValues={history.map((p) => p.affected)}
           hint="Consumidores atingidos por interrupções ativas, segundo o totalizador do estado."
@@ -295,6 +297,7 @@ export function OverviewPage() {
           accent={CHART_COLORS.green}
           delta={deltaPctPower}
           deltaFormat="pp"
+          deltaLabel={deltaLabel}
           higherIsBetter
           sparkValues={history.map((p) => p.pctWithPower)}
           hint="Percentual de clientes com energia informado pela Light (100% − clientes afetados / total)."
@@ -306,6 +309,7 @@ export function OverviewPage() {
           icon={<Siren size={18} />}
           accent={CHART_COLORS.blue}
           delta={deltaOccurrences}
+          deltaLabel={deltaLabel}
           higherIsBetter={false}
           sparkValues={history.map((p) => p.occurrences)}
           hint="Total de ocorrências em aberto na concessão (totalizador do estado)."
@@ -317,6 +321,7 @@ export function OverviewPage() {
           icon={<HardHat size={18} />}
           accent={CHART_COLORS.amber}
           delta={deltaTeams}
+          deltaLabel={deltaLabel}
           higherIsBetter
           sparkValues={history.map((p) => p.teams)}
           hint="Equipes em campo ou em deslocamento mobilizadas para o atendimento."
@@ -329,6 +334,7 @@ export function OverviewPage() {
           accent={CHART_COLORS.purple}
           delta={deltaChi}
           deltaFormat="chi"
+          deltaLabel={deltaLabel}
           higherIsBetter={false}
           sparkValues={history.map((p) => p.chi)}
           hint="CHI é o indicador de impacto acumulado das interrupções (clientes × tempo de exposição), como reportado pela Light."
@@ -341,6 +347,9 @@ export function OverviewPage() {
         <span><MapIcon size={13} /> {fmtInt(data.coverage.matchedNeighborhoods)} de {fmtInt(data.coverage.apiNeighborhoods)} bairros com polígono · {fmtPct(data.coverage.pctAffectedCovered, 1)} dos clientes afetados cobertos</span>
         <span><Activity size={13} /> {fmtInt(history.length)} ponto{history.length === 1 ? '' : 's'} no histórico recente</span>
         <span><Clock3 size={13} /> Próxima coleta em {data.collector.enabled ? formatCountdown(data.collector.nextRunAt, now) : '—'}</span>
+        {data.previous && data.baselineForDelta && data.baselineForDelta.id !== data.previous.id ? (
+          <span><ListTree size={13} /> Fonte sem nova atualização desde a coleta #{data.baselineForDelta.id}; os indicadores comparam com essa base</span>
+        ) : null}
       </div>
 
       <Panel
