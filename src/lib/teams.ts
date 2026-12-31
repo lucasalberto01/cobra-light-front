@@ -101,6 +101,14 @@ export function compareTeamOccurrences(a: TeamOccurrenceHistory, b: TeamOccurren
   return occurrenceRank(a) - occurrenceRank(b) || b.lastSeenAt.localeCompare(a.lastSeenAt) || b.affected - a.affected || a.number.localeCompare(b.number);
 }
 
+/** Colunas ordenáveis da tabela de ocorrências. */
+export type OccurrenceSortKey = 'affected' | 'duration' | 'chi' | 'reported' | 'number' | 'situation' | 'type';
+
+/** Sentido inicial ao escolher uma coluna: texto e tempo começam crescentes; impacto e grandeza, decrescentes. */
+export function defaultOccurrenceSortDir(key: OccurrenceSortKey): 'asc' | 'desc' {
+  return key === 'reported' || key === 'number' || key === 'situation' || key === 'type' ? 'asc' : 'desc';
+}
+
 /** Períodos oferecidos nos gráficos de equipes. */
 export type TeamActivityRange = '24h' | '7d' | 'all';
 

@@ -27,10 +27,11 @@ import { EmptyState, ErrorState, PanelSkeleton } from '@/components/Feedback';
 import { apiGet, QUERY_KEYS } from '@/lib/api';
 import { csvDownload, fmtDec, fmtHours, fmtInt, formatDateTime, formatHM, pluralize } from '@/lib/format';
 import { useDebouncedValue } from '@/lib/hooks';
+import { defaultOccurrenceSortDir, type OccurrenceSortKey } from '@/lib/teams';
 import { occurrenceTypeLabel, prettyName, situationLabel } from '@shared/normalize';
 import type { OccurrencesResponse } from '@shared/types';
 
-type SortKey = 'affected' | 'duration' | 'chi' | 'reported' | 'number';
+type SortKey = OccurrenceSortKey;
 type TeamFilter = 'any' | 'with' | 'without';
 
 interface Filters {
@@ -48,8 +49,8 @@ const EMPTY_FILTERS: Filters = { q: '', municipality: '', neighborhood: '', situ
 const COLUMNS: Array<{ key: SortKey | null; label: string; align?: 'right' | 'left'; sortable?: boolean }> = [
   { key: 'number', label: 'Ocorrência', align: 'left', sortable: true },
   { key: null, label: 'Local', align: 'left' },
-  { key: null, label: 'Situação', align: 'left' },
-  { key: null, label: 'Tipo', align: 'left' },
+  { key: 'situation', label: 'Situação', align: 'left', sortable: true },
+  { key: 'type', label: 'Tipo', align: 'left', sortable: true },
   { key: 'affected', label: 'Clientes', align: 'right', sortable: true },
   { key: 'duration', label: 'Duração', align: 'right', sortable: true },
   { key: 'chi', label: 'CHI', align: 'right', sortable: true },
@@ -141,13 +142,13 @@ export function OccurrencesPage() {
     if (sortKey === key) setSortDir((dir) => (dir === 'asc' ? 'desc' : 'asc'));
     else {
       setSortKey(key);
-      setSortDir(key === 'reported' || key === 'number' ? 'asc' : 'desc');
+      setSortDir(defaultOccurrenceSortDir(key));
     }
   }
 
   function changeMobileSort(key: SortKey) {
     setSortKey(key);
-    setSortDir(key === 'reported' || key === 'number' ? 'asc' : 'desc');
+    setSortDir(defaultOccurrenceSortDir(key));
   }
 
   const hasActiveFilters = Boolean(filters.q.trim() || filters.municipality || filters.neighborhood || filters.situation || filters.type || filters.team !== 'any' || filters.minAffected);

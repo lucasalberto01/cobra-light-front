@@ -7,7 +7,7 @@ Painel **Monitor Light**, um site independente da **CobraPloy** que mostra em te
 - **Mobile + PWA:** layout Mobile First com barra inferior, cartões, filtros e detalhes do mapa em folhas deslizantes; instalável no Android/iPhone com cache dos arquivos estáticos e dos últimos dados da API para consulta offline.
 - **Identidade visual:** tema claro inspirado no site da Light (branco, azul, verde-água e laranja), com marca própria e assinatura **by CobraPloy** sempre visível. Inclui **tema escuro** alternável pelo botão de sol/lua no topo.
 - **SEO:** título e descrição voltados a “falta de energia na área da Light”, metadados por rota, Open Graph/Twitter, imagem de compartilhamento 1200×630, `robots.txt`, `sitemap.xml` e dados estruturados.
-- **Testes:** Vitest — 8 arquivos, 42 testes (formatação, URL da API, geolocalização por polígonos, PWA, SEO, tema claro/escuro, filtro de período do histórico, ordenação de equipes e situação de ocorrências finalizadas).
+- **Testes:** Vitest — 8 arquivos, 43 testes (formatação, URL da API, geolocalização por polígonos, PWA, SEO, tema claro/escuro, filtro de período do histórico, ordenação de equipes e de ocorrências, e situação de ocorrências finalizadas).
 
 ---
 
@@ -31,7 +31,7 @@ Painel **Monitor Light**, um site independente da **CobraPloy** que mostra em te
 | **Mapa operacional** | `/mapa` | Mapa por bairros ou municípios, camadas de impacto/ocorrências/CHI/equipes/duração, viagem no tempo por coleta, busca de regiões, mapa claro (OpenFreeMap/OpenStreetMap), painel de detalhes com histórico e ocorrências da região |
 | **Municípios** | `/municipios` | Ranking com clientes sem energia, variação, ocorrências, equipes, CHI, duração, % impactado e selo de impacto; busca, ordenação, filtro e CSV |
 | **Bairros** | `/bairros` | Mesmo ranking no nível de bairro, com filtro por município |
-| **Ocorrências** | `/ocorrencias` | Explorador com busca, filtros (município, bairro, situação, tipo, equipe, impacto mínimo), ordenação, paginação, resumo do recorte, CSV e drawer com histórico individual |
+| **Ocorrências** | `/ocorrencias` | Explorador com busca, filtros (município, bairro, situação, tipo, equipe, impacto mínimo), ordenação por qualquer coluna — inclusive **situação** (na ordem do fluxo: preparação → deslocamento → execução → finalizadas) e **tipo** (A→Z) —, paginação, resumo do recorte, CSV e drawer com histórico individual |
 | **Equipes** | `/equipes` | Carga das equipes de campo: gráfico de equipes ativas ao longo do tempo, lista ordenável por **ocorrências agora**, **clientes sem energia agora** ou **ocorrências no histórico** (nos dois sentidos), gráfico de ocorrências simultâneas da equipe, bairros por onde passou com datas e protocolos, ocorrências ativas e movimentações agrupadas por dia |
 | **Histórico** | `/historico` | Página voltada a gráficos: clientes sem energia, ocorrências × equipes e índice CHI. Filtro por período (1h, 6h, 12h, 24h, 7d, 30d, tudo) e por **data/hora personalizada** (horário de Brasília, via `start`/`end` em `/api/series`), com o período efetivamente coberto pelos dados, resumo de mudanças entre coletas e atalho para **Fontes e coleta**, onde fica a lista de coletas registradas e execuções do coletor |
 | **Linha do tempo** | `/timeline` | Feed cronológico agrupado por dia, abas por categoria (novas, encerradas, situação, clientes, equipes, regiões, estado), filtro de melhoras/pioras e paginação por cursor |
@@ -155,7 +155,7 @@ Com `VITE_API_URL=https://cobra-light-back.exemplo.com`, todas as chamadas HTTP,
 ## Testes
 
 ```bash
-npm test             # Vitest: 8 arquivos, 42 testes
+npm test             # Vitest: 8 arquivos, 43 testes
 npm run test:watch
 npm run typecheck
 npm run verify       # typecheck + testes + build de produção

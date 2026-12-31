@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { TeamOccurrenceHistory, TeamPlace, TeamSummary } from '../src/shared/types';
-import { compareTeamOccurrences, occurrenceSituationDisplay, sortTeamPlaces, sortTeams, teamSortMeta, TEAM_SORT_OPTIONS } from '../src/lib/teams';
+import { compareTeamOccurrences, defaultOccurrenceSortDir, occurrenceSituationDisplay, sortTeamPlaces, sortTeams, teamSortMeta, TEAM_SORT_OPTIONS } from '../src/lib/teams';
 import { situationLabel } from '../src/shared/normalize';
 
 function team(partial: Partial<TeamSummary> & { team: string }): TeamSummary {
@@ -147,5 +147,17 @@ describe('situação de ocorrências fora da lista ativa', () => {
   it('não reclassifica uma situação que já é finalizada na fonte', () => {
     const closed = occurrenceSituationDisplay('CONCLUIDA', false, situationLabel);
     expect(closed).toMatchObject({ finalized: false, text: 'Concluída', lastSituation: null });
+  });
+});
+
+describe('ordenação da tabela de ocorrências', () => {
+  it('começa pela ordem do fluxo em situação e A→Z em tipo; impacto começa decrescente', () => {
+    expect(defaultOccurrenceSortDir('situation')).toBe('asc');
+    expect(defaultOccurrenceSortDir('type')).toBe('asc');
+    expect(defaultOccurrenceSortDir('reported')).toBe('asc');
+    expect(defaultOccurrenceSortDir('number')).toBe('asc');
+    expect(defaultOccurrenceSortDir('affected')).toBe('desc');
+    expect(defaultOccurrenceSortDir('duration')).toBe('desc');
+    expect(defaultOccurrenceSortDir('chi')).toBe('desc');
   });
 });
