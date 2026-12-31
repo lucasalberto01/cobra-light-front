@@ -348,6 +348,8 @@ export interface TeamSummary {
   team: string;
   active: boolean;
   currentOccurrences: number;
+  /** Ocorrências atuais em deslocamento ou execução (em campo de fato). */
+  fieldOccurrences: number;
   currentAffected: number;
   currentRegions: number;
   totalOccurrences: number;
@@ -398,6 +400,7 @@ export interface TeamPlace {
   neighborhood: string;
   occurrences: number;
   currentOccurrences: number;
+  fieldOccurrences: number;
   affectedSum: number;
   avgChi: number;
   avgDurationHours: number | null;

@@ -1,4 +1,4 @@
-import type { TeamPlace, TeamSummary } from '@shared/types';
+import type { TeamOccurrenceHistory, TeamPlace, TeamSummary } from '@shared/types';
 
 /** Ordenação da lista de equipes (cliente). A API devolve todas as equipes do recorte; a ordem fica na interface. */
 export type TeamSortKey = 'currentOccurrences' | 'currentAffected' | 'totalOccurrences';
@@ -21,36 +21,37 @@ export function teamSortMeta(key: TeamSortKey): TeamSortOption {
   return TEAM_SORT_OPTIONS.find((option) => option.value === key) ?? TEAM_SORT_OPTIONS[0];
 }
 
+/** Equipes com ocorrência em deslocamento/execução (2), com alguma ocorrência ativa (1) e sem ocorrência aberta (0). */
+export function teamPresenceRank(team: TeamSummary): number {
+  if (team.fieldOccurrences > 0) return 2;
+  return team.active ? 1 : 0;
+}
+
 /**
- * Equipes em campo agora ficam sempre no topo, em qualquer métrica ou sentido.
- * Dentro de cada grupo, ordena pela métrica escolhida; empates seguem por mais
- * ocorrências agora, mais histórico e código.
+ * Equipes em deslocamento ou execução ficam sempre no topo, depois as demais ativas,
+ * em qualquer métrica ou sentido. Dentro de cada grupo, ordena pela métrica escolhida;
+ * empates seguem por mais ocorrências agora, mais histórico e código.
  */
 export function sortTeams(teams: TeamSummary[], sortKey: TeamSortKey, sortDir: TeamSortDir): TeamSummary[] {
   const factor = sortDir === 'desc' ? -1 : 1;
   return [...teams].sort((a, b) => {
-    const presence = Number(b.active) - Number(a.active);
+    const presence = teamPresenceRank(b) - teamPresenceRank(a);
     if (presence !== 0) return presence;
     const primary = (a[sortKey] - b[sortKey]) * factor;
     if (primary !== 0) return primary;
-    return (
-      Number(b.active) - Number(a.active) ||
-      b.currentOccurrences - a.currentOccurrences ||
-      b.totalOccurrences - a.totalOccurrences ||
-      a.team.localeCompare(b.team)
-    );
+    return b.currentOccurrences - a.currentOccurrences || b.totalOccurrences - a.totalOccurrences || a.team.localeCompare(b.team);
   });
 }
 
 export type PlaceSortMode = 'occurrences' | 'recent';
 
 /**
- * Bairros por onde a equipe passou: os que têm ocorrência ativa ficam sempre no topo;
- * depois, mais ocorrências primeiro ou registro mais recente primeiro.
+ * Bairros por onde a equipe passou: os que têm ocorrência em deslocamento/execução vêm primeiro,
+ * depois os que têm alguma ocorrência ativa; então, mais ocorrências ou registro mais recente.
  */
 export function sortTeamPlaces(places: TeamPlace[], mode: PlaceSortMode): TeamPlace[] {
   return [...places].sort((a, b) => {
-    const presence = Number(b.currentOccurrences > 0) - Number(a.currentOccurrences > 0);
+    const presence = Number(b.fieldOccurrences > 0) - Number(a.fieldOccurrences > 0) || Number(b.currentOccurrences > 0) - Number(a.currentOccurrences > 0);
     if (presence !== 0) return presence;
     if (mode === 'recent') {
       return b.lastSeenAt.localeCompare(a.lastSeenAt) || b.occurrences - a.occurrences || a.neighborhood.localeCompare(b.neighborhood);
@@ -62,6 +63,18 @@ export function sortTeamPlaces(places: TeamPlace[], mode: PlaceSortMode): TeamPl
       a.neighborhood.localeCompare(b.neighborhood)
     );
   });
+}
+
+/** Posição de uma ocorrência na lista da equipe: em deslocamento/execução, em preparação, outras ativas e, por último, o histórico. */
+export function occurrenceRank(occ: Pick<TeamOccurrenceHistory, 'active' | 'situationKey'>): number {
+  if (!occ.active) return 3;
+  if (occ.situationKey === 'EM_DESLOCAMENTO' || occ.situationKey === 'EM_EXECUCAO') return 0;
+  return occ.situationKey === 'EM_PREPARACAO' ? 1 : 2;
+}
+
+/** Ordem das ocorrências da equipe: as em campo primeiro, depois a última atuação, o impacto e o número. */
+export function compareTeamOccurrences(a: TeamOccurrenceHistory, b: TeamOccurrenceHistory): number {
+  return occurrenceRank(a) - occurrenceRank(b) || b.lastSeenAt.localeCompare(a.lastSeenAt) || b.affected - a.affected || a.number.localeCompare(b.number);
 }
 
 /** Períodos oferecidos nos gráficos de equipes. */

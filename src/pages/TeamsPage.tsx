@@ -35,6 +35,7 @@ import {
   TEAM_ACTIVITY_RANGE_LABEL,
   TEAM_ACTIVITY_RANGE_OPTIONS,
   TEAM_SORT_OPTIONS,
+  compareTeamOccurrences,
   sortTeamPlaces,
   sortTeams,
   teamSortMeta,
@@ -645,7 +646,7 @@ function TeamDetailContent({
       else map.set(occ.neighborhoodKey, [occ]);
     }
     for (const list of map.values()) {
-      list.sort((a, b) => Number(b.active) - Number(a.active) || b.lastSeenAt.localeCompare(a.lastSeenAt) || a.number.localeCompare(b.number));
+      list.sort(compareTeamOccurrences);
     }
     return map;
   }, [occurrences]);
@@ -871,7 +872,7 @@ function TeamDetailContent({
         {tab === 'occurrences' ? (
           occurrences.length ? (
             <div className="team-history-grid">
-              {[...occurrences].sort((a, b) => Number(b.active) - Number(a.active)).map((occ) => (
+              {[...occurrences].sort(compareTeamOccurrences).map((occ) => (
                 <button type="button" key={occ.number} className="team-history-card" onClick={() => onOccurrence(occ.number)}>
                   <span className="team-history-head">
                     <span className="mono team-history-number">#{occ.number}</span>

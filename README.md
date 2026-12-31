@@ -71,9 +71,9 @@ Na **Visão geral**, o cartão “Sua região” usa a localização do aparelho
 A tela **Equipes** (`/equipes`) lista todas as equipes encontradas nas coletas, com filtro **Ativas / Todas**, busca pelo código, seleção do time e **ordenação** por:
 
 - **Ocorrências agora** (padrão), **Clientes sem energia agora** ou **Ocorrências no histórico**, com botão para inverter a ordem (**Maior primeiro / Menor primeiro**);
-- equipes **em campo agora ficam sempre no topo**, em qualquer ordenação ou sentido; a métrica escolhida ordena dentro de cada grupo;
+- equipes com ocorrência **em deslocamento ou execução** ficam sempre no topo, depois as demais ativas, em qualquer ordenação ou sentido; a métrica escolhida ordena dentro de cada grupo;
 - o número usado na ordenação fica em destaque no cartão da equipe; empates seguem por mais ocorrências agora, mais histórico e código;
-- nos bairros e na aba **Ocorrências**, os que têm ocorrência em execução também aparecem primeiro;
+- nos bairros e na aba **Ocorrências**, a ordem é: em deslocamento/execução, em preparação, outras ativas e, por último, o histórico;
 - a equipe selecionada continua aberta ao mudar a ordem; no ranking histórico dentro de **Ativas** aparece um aviso de que equipes sem ocorrências abertas só entram em **Todas**.
 
 No topo da tela, o painel **Equipes ativas ao longo do tempo** mostra, para cada coleta do período (24h, 7 dias ou tudo), quantas equipes distintas tinham pelo menos uma ocorrência ativa — com mínimo, máximo, média e último valor. Ele segue o mesmo recorte de bairro/município da lista. Os dados vêm de `/api/teams/activity`; quando o histórico ainda é curto, um aviso explica por que períodos maiores mostram o mesmo intervalo de “Tudo”.
