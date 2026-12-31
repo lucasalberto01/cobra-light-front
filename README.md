@@ -7,7 +7,7 @@ Painel **Monitor Light**, um site independente da **CobraPloy** que mostra em te
 - **Mobile + PWA:** layout Mobile First com barra inferior, cartões, filtros e detalhes do mapa em folhas deslizantes; instalável no Android/iPhone com cache dos arquivos estáticos e dos últimos dados da API para consulta offline.
 - **Identidade visual:** tema claro inspirado no site da Light (branco, azul, verde-água e laranja), com marca própria e assinatura **by CobraPloy** sempre visível. Inclui **tema escuro** alternável pelo botão de sol/lua no topo.
 - **SEO:** título e descrição voltados a “falta de energia na área da Light”, metadados por rota, Open Graph/Twitter, imagem de compartilhamento 1200×630, `robots.txt`, `sitemap.xml` e dados estruturados.
-- **Testes:** Vitest — 7 arquivos, 32 testes (formatação, URL da API, geolocalização por polígonos, PWA, SEO, tema claro/escuro e filtro de período do histórico).
+- **Testes:** Vitest — 8 arquivos, 36 testes (formatação, URL da API, geolocalização por polígonos, PWA, SEO, tema claro/escuro, filtro de período do histórico e ordenação de equipes).
 
 ---
 
@@ -32,7 +32,7 @@ Painel **Monitor Light**, um site independente da **CobraPloy** que mostra em te
 | **Municípios** | `/municipios` | Ranking com clientes sem energia, variação, ocorrências, equipes, CHI, duração, % impactado e selo de impacto; busca, ordenação, filtro e CSV |
 | **Bairros** | `/bairros` | Mesmo ranking no nível de bairro, com filtro por município |
 | **Ocorrências** | `/ocorrencias` | Explorador com busca, filtros (município, bairro, situação, tipo, equipe, impacto mínimo), ordenação, paginação, resumo do recorte, CSV e drawer com histórico individual |
-| **Equipes** | `/equipes` | Histórico das equipes de campo: ocorrências atendidas, entradas e saídas detectadas entre coletas, bairros por onde passaram (mapa + lista), tempo médio em ocorrência, ocorrências ativas e linha de movimentações |
+| **Equipes** | `/equipes` | Carga das equipes de campo: gráfico de equipes ativas ao longo do tempo, lista ordenável por **ocorrências agora**, **clientes sem energia agora** ou **ocorrências no histórico** (nos dois sentidos), gráfico de ocorrências simultâneas da equipe, bairros por onde passou com datas e protocolos, ocorrências ativas e movimentações agrupadas por dia |
 | **Histórico** | `/historico` | Página voltada a gráficos: clientes sem energia, ocorrências × equipes e índice CHI. Filtro por período (1h, 6h, 12h, 24h, 7d, 30d, tudo) e por **data/hora personalizada** (horário de Brasília, via `start`/`end` em `/api/series`), com o período efetivamente coberto pelos dados, resumo de mudanças entre coletas e atalho para **Fontes e coleta**, onde fica a lista de coletas registradas e execuções do coletor |
 | **Linha do tempo** | `/timeline` | Feed cronológico agrupado por dia, abas por categoria (novas, encerradas, situação, clientes, equipes, regiões, estado), filtro de melhoras/pioras e paginação por cursor |
 | **Fontes e coleta** | `/sistema` | Saúde do coletor, banco, cobertura geográfica, latência das fontes, bairros sem polígono, configurações e últimas execuções (com selo **Mudou / Igual à anterior / Linha de base** e tempo médio para mudar) |
@@ -68,14 +68,23 @@ Na **Visão geral**, o cartão “Sua região” usa a localização do aparelho
 
 ### Equipes em campo
 
-A tela **Equipes** (`/equipes`) lista todas as equipes encontradas nas coletas, com filtro **Ativas / Todas**, busca pelo código e seleção do time. Ao escolher uma equipe, a API (`/api/teams` e `/api/teams/:team`) entrega:
+A tela **Equipes** (`/equipes`) lista todas as equipes encontradas nas coletas, com filtro **Ativas / Todas**, busca pelo código, seleção do time e **ordenação** por:
 
-- **Resumo:** ocorrências ativas, clientes sem energia agora, tempo médio em ocorrência, total de ocorrências atendidas, bairros/municípios por onde passou, entradas e saídas.
+- **Ocorrências agora** (padrão), **Clientes sem energia agora** ou **Ocorrências no histórico**, com botão para inverter a ordem (**Maior primeiro / Menor primeiro**);
+- o número usado na ordenação fica em destaque no cartão da equipe; empates colocam equipes ativas primeiro, depois mais ocorrências agora, mais histórico e código;
+- a equipe selecionada continua aberta ao mudar a ordem; no ranking histórico dentro de **Ativas** aparece um aviso de que equipes sem ocorrências abertas só entram em **Todas**.
+
+No topo da tela, o painel **Equipes ativas ao longo do tempo** mostra, para cada coleta do período (24h, 7 dias ou tudo), quantas equipes distintas tinham pelo menos uma ocorrência ativa — com mínimo, máximo, média e último valor. Ele segue o mesmo recorte de bairro/município da lista. Os dados vêm de `/api/teams/activity`; quando o histórico ainda é curto, um aviso explica por que períodos maiores mostram o mesmo intervalo de “Tudo”.
+
+Ao escolher uma equipe, a API (`/api/teams/:team` e `/api/teams/:team/activity`) entrega:
+
+- **Resumo:** ocorrências ativas, clientes sem energia agora, **duração média das ocorrências** (renomeada: o valor vem da Light e se refere à ocorrência inteira, não ao trabalho da equipe), total de ocorrências atendidas, bairros/municípios por onde passou, entradas e saídas.
+- **Equipe ao longo do tempo:** gráfico com o número de ocorrências distintas em que a equipe aparecia em cada coleta (zero quando não aparecia em nenhuma), por 24h, 7 dias ou tudo, com máximo simultâneo, média e valor atual.
 - **Ativas agora:** ocorrências da coleta atual com a equipe, com atalho para o drawer de detalhes.
 - **Filtro por região:** a tela aceita `?municipality=&neighborhood=` (usado pelos links do painel de bairro/município no mapa) e mostra apenas as equipes com atuação atual no recorte, com um chip para limpar o filtro. Os indicadores de cada equipe continuam globais.
-- **Lugares por onde passou:** mapa dos bairros visitados colorido pelo número de atuações da equipe no histórico, ao lado de uma lista com última atuação e quantas ocorrências seguem ativas.
+- **Lugares por onde passou:** mapa dos bairros visitados colorido pelo número de atuações da equipe no histórico, ao lado de uma lista ordenável (**Por ocorrências** ou **Mais recentes**) com **primeiro e último registro com data e hora**, ocorrências distintas, quantas seguem ativas e o botão **Ver protocolos**, que lista as ocorrências do bairro (com horário de entrada/saída) e abre o drawer individual.
 - **Histórico de ocorrências atendidas:** cada ocorrência que a equipe atendeu, com clientes, duração, coletas acompanhadas, número de entradas, hora de entrada, hora de saída e equipe na última coleta.
-- **Entradas e saídas:** linha cronológica de quando a equipe entrou ou saiu de cada ocorrência. A saída é detectada quando a equipe deixa de aparecer na ocorrência ou quando a ocorrência sai da lista ativa; o tempo médio usa a duração informada na última coleta em que a equipe estava na ocorrência.
+- **Entradas e saídas:** linha cronológica agrupada por dia (horário de Brasília) de quando a equipe entrou ou saiu de cada ocorrência. A saída é detectada quando a equipe não aparece na ocorrência na coleta seguinte — inclusive se voltar depois (saída intermediária) — ou quando a ocorrência sai da lista ativa. A duração usa o valor informado pela Light na última coleta em que a equipe estava na ocorrência.
 
 Na **Visão geral**, o painel **Mudanças recentes** fica logo abaixo dos indicadores, antes do mapa e dos rankings, em duas colunas no desktop e uma no celular. Quando a fonte da Light fica um tempo sem publicar atualização, o coletor continua registrando coletas idênticas; os indicadores então comparam com a última coleta em que houve mudança real (`baselineForDelta`), mostrando o rótulo `vs. coleta #N` e um aviso no topo em vez de exibir tudo zerado.
 
@@ -144,7 +153,7 @@ Com `VITE_API_URL=https://cobra-light-back.exemplo.com`, todas as chamadas HTTP,
 ## Testes
 
 ```bash
-npm test             # Vitest: 7 arquivos, 32 testes
+npm test             # Vitest: 8 arquivos, 36 testes
 npm run test:watch
 npm run typecheck
 npm run verify       # typecheck + testes + build de produção

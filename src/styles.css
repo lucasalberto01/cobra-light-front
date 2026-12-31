@@ -2035,3 +2035,52 @@ html[data-theme="dark"] { scrollbar-color: #2c4055 transparent; }
   .history-date-apply { flex: 1 1 auto; }
   .history-chart-duo { gap: 13px; }
 }
+
+/* ==========================================================================
+   Equipes: ordenação, gráficos de carga, bairros com datas e linha do tempo
+   ========================================================================== */
+.team-sort-row { display: flex; align-items: flex-end; gap: 8px; }
+.team-sort-field { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.team-sort-field > span { color: var(--text-4); font-size: 9.5px; font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase; }
+.team-sort-select { width: 100%; max-width: none; }
+.team-sort-dir { flex-shrink: 0; }
+.team-list-note { margin: 0; color: var(--text-3); font-size: 10.5px; line-height: 1.45; }
+
+.team-activity-body { display: flex; flex-direction: column; gap: 10px; padding-top: 12px !important; }
+.team-activity-note { margin: 0; }
+.team-activity-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; }
+.team-activity-window { color: var(--text-3); font-size: 10.5px; line-height: 1.45; }
+
+.team-place-item { display: flex; flex-direction: column; border: 1px solid rgba(var(--tint-rgb), 0.085); border-radius: 10px; background: var(--surface-2); overflow: hidden; }
+.team-place-item.is-open { border-color: rgba(var(--brand-rgb), 0.26); }
+.team-place-item .team-place-row { width: 100%; padding: 8px; border: 0; border-radius: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; transition: background 0.14s; }
+.team-place-item .team-place-row:hover { background: rgba(var(--tint-rgb), 0.035); }
+.team-place-dates { display: flex; flex-wrap: wrap; gap: 1px 10px; margin-top: 3px; }
+.team-place-copy .team-place-dates > span { display: flex; flex-direction: column; gap: 0; min-width: 0; }
+.team-place-dates small { color: var(--text-4); font-size: 8px; font-weight: 600; letter-spacing: 0.045em; text-transform: uppercase; line-height: 1.3; }
+.team-place-dates b { color: var(--text-2); font-family: var(--mono); font-size: 9.5px; font-weight: 550; line-height: 1.35; white-space: nowrap; }
+.team-place-toggle { display: inline-flex; align-items: center; gap: 3px; margin-top: 2px; color: var(--brand); font-size: 9.5px; font-weight: 600; white-space: nowrap; }
+.team-place-toggle svg { transition: transform 0.15s; }
+.team-place-toggle svg.is-open { transform: rotate(180deg); }
+.team-place-occ-list { display: flex; flex-direction: column; border-top: 1px solid rgba(var(--tint-rgb), 0.085); background: var(--panel); }
+.team-place-occ { display: flex; flex-direction: column; gap: 4px; width: 100%; padding: 8px 10px 8px 46px; border: 0; border-bottom: 1px solid rgba(var(--tint-rgb), 0.065); background: transparent; color: var(--text-2); font: inherit; text-align: left; cursor: pointer; transition: background 0.14s; }
+.team-place-occ:last-child { border-bottom: 0; }
+.team-place-occ:hover { background: rgba(var(--brand-rgb), 0.05); }
+.team-place-occ-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.team-place-occ-head b { color: var(--blue-ink); font-size: 11px; font-weight: 650; }
+.team-place-occ-meta { display: flex; flex-direction: column; gap: 2px; color: var(--text-3); font-size: 10px; line-height: 1.4; }
+.team-place-occ-meta > span { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.team-place-occ-meta svg { flex-shrink: 0; color: var(--text-4); }
+
+.team-movement-group + .team-movement-group { margin-top: 10px; }
+.team-movement-day { display: flex; align-items: center; gap: 6px; margin: 0 0 2px; padding: 4px 2px 3px; color: var(--text-2); font-size: 10.5px; font-weight: 650; letter-spacing: 0.01em; line-height: 1.35; }
+.team-movement-day svg { flex-shrink: 0; color: var(--brand); }
+
+@media (max-width: 760px) {
+  .team-sort-row { flex-wrap: wrap; }
+  .team-sort-field { flex: 1 1 150px; }
+  .team-sort-dir { flex: 1 1 auto; }
+  .team-activity-top { align-items: flex-start; }
+  .team-place-occ { padding-left: 12px; }
+  .team-movement-day { font-size: 11px; }
+}

@@ -421,3 +421,41 @@ export interface TeamDetailResponse {
   movementCounts: { entries: number; exits: number };
   places: TeamPlace[];
 }
+
+/** Ponto da série geral: quantas equipes distintas tinham ocorrências ativas em cada coleta. */
+export interface TeamsActivityPoint {
+  snapshotId: number;
+  t: string;
+  activeTeams: number;
+  /** Vínculos equipe × ocorrência ativa nessa coleta (restritos ao recorte regional, quando houver). */
+  assignments: number;
+}
+
+export interface TeamsActivityResponse {
+  range: string;
+  points: TeamsActivityPoint[];
+  snapshotsInRange: number;
+  totalSnapshots: number;
+  historyStartsAt: string | null;
+  firstAt: string | null;
+  lastAt: string | null;
+}
+
+/** Ponto da série de uma equipe: ocorrências distintas em que ela aparecia em cada coleta. */
+export interface TeamActivityPoint {
+  snapshotId: number;
+  t: string;
+  occurrences: number;
+  affected: number;
+}
+
+export interface TeamActivityResponse {
+  team: string;
+  range: string;
+  points: TeamActivityPoint[];
+  snapshotsInRange: number;
+  totalSnapshots: number;
+  historyStartsAt: string | null;
+  firstAt: string | null;
+  lastAt: string | null;
+}

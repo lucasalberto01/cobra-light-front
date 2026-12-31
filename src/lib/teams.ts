@@ -1,0 +1,72 @@
+import type { TeamPlace, TeamSummary } from '@shared/types';
+
+/** Ordenação da lista de equipes (cliente). A API devolve todas as equipes do recorte; a ordem fica na interface. */
+export type TeamSortKey = 'currentOccurrences' | 'currentAffected' | 'totalOccurrences';
+export type TeamSortDir = 'desc' | 'asc';
+
+export interface TeamSortOption {
+  value: TeamSortKey;
+  label: string;
+  /** Rótulo curto do número em destaque no cartão da equipe. */
+  unit: string;
+}
+
+export const TEAM_SORT_OPTIONS: TeamSortOption[] = [
+  { value: 'currentOccurrences', label: 'Ocorrências agora', unit: 'ocorrências agora' },
+  { value: 'currentAffected', label: 'Clientes sem energia agora', unit: 'clientes agora' },
+  { value: 'totalOccurrences', label: 'Ocorrências no histórico', unit: 'no histórico' },
+];
+
+export function teamSortMeta(key: TeamSortKey): TeamSortOption {
+  return TEAM_SORT_OPTIONS.find((option) => option.value === key) ?? TEAM_SORT_OPTIONS[0];
+}
+
+/**
+ * Ordena pela métrica escolhida, no sentido pedido. Empates ficam com as equipes
+ * ativas primeiro, depois mais ocorrências agora, mais histórico e código.
+ */
+export function sortTeams(teams: TeamSummary[], sortKey: TeamSortKey, sortDir: TeamSortDir): TeamSummary[] {
+  const factor = sortDir === 'desc' ? -1 : 1;
+  return [...teams].sort((a, b) => {
+    const primary = (a[sortKey] - b[sortKey]) * factor;
+    if (primary !== 0) return primary;
+    return (
+      Number(b.active) - Number(a.active) ||
+      b.currentOccurrences - a.currentOccurrences ||
+      b.totalOccurrences - a.totalOccurrences ||
+      a.team.localeCompare(b.team)
+    );
+  });
+}
+
+export type PlaceSortMode = 'occurrences' | 'recent';
+
+/** Bairros por onde a equipe passou: mais ocorrências primeiro ou registro mais recente primeiro. */
+export function sortTeamPlaces(places: TeamPlace[], mode: PlaceSortMode): TeamPlace[] {
+  return [...places].sort((a, b) => {
+    if (mode === 'recent') {
+      return b.lastSeenAt.localeCompare(a.lastSeenAt) || b.occurrences - a.occurrences || a.neighborhood.localeCompare(b.neighborhood);
+    }
+    return (
+      b.occurrences - a.occurrences ||
+      b.currentOccurrences - a.currentOccurrences ||
+      b.lastSeenAt.localeCompare(a.lastSeenAt) ||
+      a.neighborhood.localeCompare(b.neighborhood)
+    );
+  });
+}
+
+/** Períodos oferecidos nos gráficos de equipes. */
+export type TeamActivityRange = '24h' | '7d' | 'all';
+
+export const TEAM_ACTIVITY_RANGE_OPTIONS: Array<{ value: TeamActivityRange; label: string; title: string }> = [
+  { value: '24h', label: '24h', title: 'Últimas 24 horas' },
+  { value: '7d', label: '7 dias', title: 'Últimos 7 dias' },
+  { value: 'all', label: 'Tudo', title: 'Todo o histórico' },
+];
+
+export const TEAM_ACTIVITY_RANGE_LABEL: Record<TeamActivityRange, string> = {
+  '24h': 'Últimas 24 horas',
+  '7d': 'Últimos 7 dias',
+  all: 'Todo o histórico',
+};

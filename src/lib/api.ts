@@ -86,6 +86,9 @@ export const QUERY_KEYS = {
   teams: (filters: { municipality?: string; neighborhood?: string } = {}) =>
     ['teams', filters.municipality ?? '', filters.neighborhood ?? ''] as const,
   team: (team: string) => ['team', team] as const,
+  teamsActivity: (range: string, municipality?: string, neighborhood?: string) =>
+    ['teams-activity', range, municipality ?? '', neighborhood ?? ''] as const,
+  teamActivity: (team: string, range: string) => ['team-activity', team, range] as const,
   diff: (fromId?: number | null, toId?: number | null) => ['diff', fromId ?? 'auto', toId ?? 'latest'] as const,
   snapshots: ['snapshots'] as const,
   system: ['system'] as const,
@@ -94,7 +97,7 @@ export const QUERY_KEYS = {
 };
 
 export function invalidateLiveData(queryClient: { invalidateQueries: (filters?: { queryKey?: readonly unknown[] }) => Promise<void> }): void {
-  const keys = ['overview', 'series', 'regions', 'region-detail', 'occurrences', 'occurrence', 'events', 'teams', 'team', 'diff', 'snapshots', 'system', 'settings'];
+  const keys = ['overview', 'series', 'regions', 'region-detail', 'occurrences', 'occurrence', 'events', 'teams', 'team', 'teams-activity', 'team-activity', 'diff', 'snapshots', 'system', 'settings'];
   for (const key of keys) void queryClient.invalidateQueries({ queryKey: [key] });
 }
 
