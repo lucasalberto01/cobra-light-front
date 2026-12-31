@@ -128,10 +128,13 @@ export function TeamsPage() {
         }
       />
 
-      {hasRegionFilter ? (
+      {hasRegionFilter && data ? (
         <div className="teams-filter-bar panel">
           <span className="teams-filter-copy">
-            <MapPin size={15} aria-hidden="true" /> Mostrando equipes atuando agora em <strong>{filterLabel}</strong>
+            <MapPin size={15} aria-hidden="true" /> Mostrando{' '}
+            <strong>{fmtInt(data.totals.activeTeams)} {data.totals.activeTeams === 1 ? 'equipe' : 'equipes'}</strong> com{' '}
+            <strong>{fmtInt(data.totals.currentAssignments)} {data.totals.currentAssignments === 1 ? 'atuação ativa' : 'atuações ativas'}</strong> em{' '}
+            <strong>{filterLabel}</strong>
           </span>
           <button type="button" className="filter-chip" onClick={clearRegionFilter} title="Remover filtro de região">
             Limpar filtro de região <X size={12} aria-hidden="true" />

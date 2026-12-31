@@ -528,7 +528,7 @@ function RegionPanel({
           <div className="region-metric">
             <span><Users size={13} /> Equipes</span>
             <strong className="mono">
-              <Link to={teamsHref} className="region-metric-link" title={`Ver as ${fmtInt(region.teams)} equipes de ${prettyName(region.name)}`}>
+              <Link to={teamsHref} className="region-metric-link" title={`Abrir as equipes com atuação em ${prettyName(region.name)}`}>
                 {fmtInt(region.teams)} <ArrowRight size={13} aria-hidden="true" />
               </Link>
             </strong>
