@@ -8,6 +8,9 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import './styles.css';
 import { App } from './App';
 import { ToastProvider } from './components/Toast';
+import { registerPwa } from './lib/pwa';
+
+registerPwa();
 
 const queryClient = new QueryClient({
   defaultOptions: {

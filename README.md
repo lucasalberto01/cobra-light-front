@@ -4,7 +4,8 @@ Dashboard do **Cobra Light**, o centro de monitoramento das ocorrências emergen
 
 - **Stack:** React 19, Vite 8, TypeScript, TanStack Query, ECharts, MapLibre GL JS 6, Lucide.
 - **Mapa:** estilos vetoriais gratuitos e sem chave do [OpenFreeMap](https://openfreemap.org/) construídos com dados do **OpenStreetMap**; polígonos de bairros carregados do backend (`/api/geo/neighborhoods.geojson`).
-- **Testes:** Vitest — 2 arquivos, 11 testes (formatação e montagem de URL da API).
+- **Mobile + PWA:** layout Mobile First com barra inferior, cartões, filtros e detalhes do mapa em folhas deslizantes; instalável no Android/iPhone com cache dos arquivos estáticos e dos últimos dados da API para consulta offline.
+- **Testes:** Vitest — 4 arquivos, 22 testes (formatação, URL da API, geolocalização por polígonos e PWA).
 
 ---
 
@@ -34,7 +35,28 @@ Dashboard do **Cobra Light**, o centro de monitoramento das ocorrências emergen
 | **Linha do tempo** | `/timeline` | Feed cronológico agrupado por dia, abas por categoria (novas, encerradas, situação, clientes, equipes, regiões, estado), filtro de melhoras/pioras e paginação por cursor |
 | **Fontes e coleta** | `/sistema` | Saúde do coletor, banco, cobertura geográfica, latência das fontes, bairros sem polígono, configurações e últimas execuções |
 
-Recursos adicionais: atualização ao vivo por SSE, coleta manual (com cooldown), limites de impacto configuráveis, tema escuro responsivo, menu lateral no desktop e menu deslizante no mobile.
+Recursos adicionais: atualização ao vivo por SSE, coleta manual (com cooldown), limites de impacto configuráveis, tema escuro responsivo, menu lateral no desktop e barra de navegação inferior no mobile.
+
+### Sua região pela localização
+
+Na **Visão geral**, o cartão “Sua região” usa a localização do aparelho para mostrar o resumo do bairro onde a pessoa está: clientes sem energia, variação, ocorrências, equipes, CHI, duração, % impactado e status Light, com atalho para abrir o bairro no mapa.
+
+- O ponto é cruzado **no próprio navegador** com o GeoJSON de bairros que o frontend já baixa para o mapa (`src/lib/geo.ts`); nenhuma coordenada é enviada ao backend.
+- Se a permissão já tiver sido concedida, o resumo aparece automaticamente; na primeira visita há o botão **Usar minha localização**.
+- Fora da área da Light, permissão negada ou falha de rede têm mensagens próprias e o dashboard continua funcionando normalmente.
+
+### Mobile First e PWA
+
+- **Barra inferior fixa:** Início, Mapa, Bairros, Histórico e Mais (abre o menu completo).
+- **Barra de atualização sempre visível** no topo do conteúdo mobile, com última coleta, próxima coleta e aviso de offline.
+- **Toque confortável:** botões e campos com pelo menos 40–44 px, entradas com 16 px (evita zoom automático no iOS), área segura de iPhone (`env(safe-area-inset-bottom)`).
+- **Tabelas em cartões:** Municípios/Bairros, Ocorrências, Histórico e as maiores ocorrências da Visão geral viram cartões compactos com os mesmos dados, ordenação e paginação. Tabelas administrativas da tela Sistema continuam com rolagem horizontal.
+- **Filtros de Ocorrências** abrem em folha inferior no celular; **detalhes do bairro no mapa** também viram folha inferior, e o mapa tem botão de tela cheia.
+- **PWA instalável:** manifest, ícones 192/512/maskable, `apple-touch-icon`, modo `standalone` e service worker (template em `pwa/` → gerado em `dist/sw.js`).
+- **Funciona offline com os últimos dados:** arquivos do app ficam em cache; chamadas `GET /api/*` usam rede primeiro e cache como reserva (o SSE `/api/stream` nunca é cacheado). Um aviso claro indica “Sem conexão · exibindo os últimos dados salvos”. Ao voltar a conexão, os dados são atualizados automaticamente.
+- **Atualização do app:** cada build gera um hash de cache; quando uma nova versão é publicada, o service worker é trocado e a aba aberta recarrega uma vez.
+- No Android/Chrome aparece **Instalar aplicativo** no menu lateral; no iPhone o menu mostra o caminho **Compartilhar → Adicionar à Tela de Início**.
+- O service worker só é registrado no build de produção (`npm run build`); em `npm run dev` não há cache.
 
 **Acesso público somente leitura:** o dashboard funciona aberto para qualquer visitante. Ações administrativas (botão “Coletar agora” no topo, coleta manual e salvar configurações em **Fontes e coleta**) só aparecem/habilitam depois de informar o `ADMIN_TOKEN` do backend no campo de desbloqueio da tela Sistema. O token fica apenas no `sessionStorage` desta aba, nunca é embutido no bundle e é enviado como `Authorization: Bearer` somente às rotas administrativas.
 
@@ -88,7 +110,7 @@ Com `VITE_API_URL=https://cobra-light-back.exemplo.com`, todas as chamadas HTTP,
 ## Testes
 
 ```bash
-npm test             # Vitest: 2 arquivos, 11 testes
+npm test             # Vitest: 4 arquivos, 22 testes
 npm run test:watch
 npm run typecheck
 npm run verify       # typecheck + testes + build de produção
@@ -98,6 +120,8 @@ npm run verify       # typecheck + testes + build de produção
 |---|---|
 | `tests/format.test.ts` | Formatação pt-BR de inteiros, decimais, percentuais, valores com sinal/unidade, compactos, horas/durações, tom de variação, tempo relativo, contagem regressiva, dia no fuso de São Paulo e pluralização |
 | `tests/api-url.test.ts` | Normalização da URL base, caminho relativo com base vazia (proxy), prefixo da URL pública do backend, query string (omissão de vazios/nulos, codificação, booleanos, caminhos absolutos) |
+| `tests/geo.test.ts` | Coordenadas válidas, ponto dentro/fora de polígonos com furos, borda, MultiPolygon e associação do bairro à linha de indicadores da coleta |
+| `tests/pwa.test.ts` | Manifest instalável, dimensões reais dos PNGs, metadados no `index.html` e garantias do service worker (versionamento, atualização, fallback offline e exclusão do SSE) |
 
 Não há Selenium, Playwright, Puppeteer ou automação de navegador nas dependências.
 
@@ -133,13 +157,19 @@ cobra-light-front/
 │   │   ├── api.ts        # cliente HTTP (apiGet/apiSend) usando VITE_API_URL
 │   │   ├── url.ts        # montagem/normalização de URL (testado)
 │   │   ├── format.ts     # formatação pt-BR e datas (testado)
+│   │   ├── geo.ts        # ponto em polígono / localização de bairro (testado)
+│   │   ├── pwa.ts        # registro do service worker, online/offline e instalação
 │   │   ├── hooks.ts
 │   │   └── charts.ts     # constantes de gráfico
 │   └── shared/           # cópia dos contratos/normalização do backend (impact, normalize, types)
-├── tests/                # Vitest (format + api-url)
-├── public/_redirects     # fallback de SPA para hosts estáticos
+├── tests/                # Vitest (format + api-url + geo + pwa)
+├── public/
+│   ├── _redirects        # fallback de SPA para hosts estáticos
+│   ├── manifest.webmanifest
+│   └── icons/            # ícones do app (PNG 192/512/maskable, apple-touch e SVG)
+├── pwa/sw.template.js    # template do service worker (placeholders preenchidos no build)
 ├── index.html
-├── vite.config.ts        # alias @ e @shared, proxy /api e chunks manuais
+├── vite.config.ts        # alias @ e @shared, proxy /api, chunks manuais e geração de dist/sw.js
 ├── vitest.config.ts
 ├── .env.example
 └── package.json
@@ -152,6 +182,8 @@ cobra-light-front/
 - **Contratos compartilhados:** `src/shared/impact.ts`, `src/shared/normalize.ts` e `src/shared/types.ts` são cópias de `shared/` do backend. Ao alterar um contrato da API, atualize os dois repositórios.
 - **SSE:** a atualização ao vivo usa `new EventSource(apiUrl('/api/stream'))`; quando um snapshot chega, as consultas ativas do TanStack Query são invalidadas.
 - **Fallback de WebGL:** o mapa é envolvido por uma barreira de erro; se o WebGL não estiver disponível, os demais painéis continuam funcionando.
+- **Service worker (`dist/sw.js`):** gerado no `closeBundle` do Vite com a lista exata dos arquivos versionados e um hash de cache (`cobra-light-<hash>`); o escopo da API é fixado a partir de `VITE_API_URL` no momento do build. Como o arquivo não existe no repositório, quem roda `npm run preview` ou publica o `dist/` deve usar sempre o resultado de `npm run build`.
+- **Geolocalização:** só funciona em contexto seguro (`https://` ou `localhost`); o navegador exige HTTPS em produção.
 
 ---
 

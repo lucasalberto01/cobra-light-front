@@ -71,7 +71,22 @@ export function OccurrencesPage() {
   const [pageSize, setPageSize] = useState(20);
   const [selectedOccurrence, setSelectedOccurrence] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const debouncedQ = useDebouncedValue(filters.q, 300);
+
+  useEffect(() => {
+    if (!filtersOpen) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setFiltersOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = previous;
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [filtersOpen]);
 
   function patchFilters(patch: Partial<Filters>) {
     setFilters((current) => ({ ...current, ...patch }));
@@ -128,6 +143,11 @@ export function OccurrencesPage() {
       setSortKey(key);
       setSortDir(key === 'reported' || key === 'number' ? 'asc' : 'desc');
     }
+  }
+
+  function changeMobileSort(key: SortKey) {
+    setSortKey(key);
+    setSortDir(key === 'reported' || key === 'number' ? 'asc' : 'desc');
   }
 
   const hasActiveFilters = Boolean(filters.q.trim() || filters.municipality || filters.neighborhood || filters.situation || filters.type || filters.team !== 'any' || filters.minAffected);
@@ -200,7 +220,24 @@ export function OccurrencesPage() {
             ) : null}
           </label>
 
-          <div className="filter-selects">
+          <button
+            type="button"
+            className="btn btn-secondary mobile-filter-btn"
+            onClick={() => setFiltersOpen(true)}
+            aria-expanded={filtersOpen}
+            aria-controls="occ-filter-selects"
+          >
+            <Filter size={15} /> Filtros
+            {activeChips.length ? <span className="count-pill">{activeChips.length}</span> : null}
+          </button>
+
+          <div id="occ-filter-selects" className={clsx('filter-selects', filtersOpen && 'is-open')}>
+            <div className="mobile-sheet-head">
+              <strong><Filter size={16} /> Filtrar ocorrências</strong>
+              <button type="button" className="icon-btn" onClick={() => setFiltersOpen(false)} aria-label="Fechar filtros">
+                <X size={18} />
+              </button>
+            </div>
             <label className="filter-field">
               <span>Município</span>
               <select value={filters.municipality} onChange={(event) => changeMunicipality(event.target.value)}>
@@ -255,6 +292,14 @@ export function OccurrencesPage() {
                 <option value="500">500+ clientes</option>
               </select>
             </label>
+            <div className="mobile-sheet-actions">
+              <button type="button" className="btn btn-ghost" onClick={() => setFilters(EMPTY_FILTERS)}>
+                <RotateCcw size={14} /> Limpar
+              </button>
+              <button type="button" className="btn btn-primary" onClick={() => setFiltersOpen(false)}>
+                Ver resultados
+              </button>
+            </div>
           </div>
         </div>
 
@@ -272,6 +317,7 @@ export function OccurrencesPage() {
           </div>
         ) : null}
       </Panel>
+      {filtersOpen ? <div className="mobile-sheet-backdrop" onClick={() => setFiltersOpen(false)} aria-hidden="true" /> : null}
 
       <div className="occ-summary-strip panel">
         <div className="occ-summary-item">
@@ -322,6 +368,21 @@ export function OccurrencesPage() {
             {query.isFetching && !query.isLoading ? <span className="inline-loading"><span className="spinner spinner-sm" /> atualizando</span> : null}
           </div>
           <div className="toolbar-right">
+            <div className="mobile-sort">
+              <select value={sortKey} onChange={(event) => changeMobileSort(event.target.value as SortKey)} aria-label="Ordenar ocorrências por">
+                {COLUMNS.filter((col) => col.sortable && col.key).map((col) => (
+                  <option key={col.key} value={col.key!}>{col.label}</option>
+                ))}
+              </select>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm mobile-sort-dir"
+                onClick={() => setSortDir((dir) => (dir === 'asc' ? 'desc' : 'asc'))}
+                aria-label={sortDir === 'desc' ? 'Ordem decrescente; inverter para crescente' : 'Ordem crescente; inverter para decrescente'}
+              >
+                {sortDir === 'desc' ? <ArrowDown size={15} /> : <ArrowUp size={15} />}
+              </button>
+            </div>
             <button type="button" className="btn btn-secondary btn-sm" onClick={exportCsv} disabled={exporting || total === 0} title="Exportar todas as ocorrências do filtro atual para CSV">
               <Download size={14} /> {exporting ? 'Exportando…' : 'Exportar CSV'}
             </button>
@@ -341,7 +402,7 @@ export function OccurrencesPage() {
           />
         ) : (
           <>
-            <div className="table-scroll">
+            <div className="table-scroll occ-desktop-table">
               <table className="data-table occ-table">
                 <thead>
                   <tr>
@@ -395,6 +456,53 @@ export function OccurrencesPage() {
                   ))}
                 </tbody>
               </table>
+            </div>
+
+            <div className="mobile-card-list occ-mobile-list">
+              {data.items.map((occ) => (
+                <button
+                  type="button"
+                  key={occ.number}
+                  className="mobile-card occ-mobile-card"
+                  onClick={() => setSelectedOccurrence(occ.number)}
+                  aria-label={`Abrir detalhes da ocorrência ${occ.number}`}
+                >
+                  <span className="occ-mobile-head">
+                    <span className="occ-number mono">#{occ.number}</span>
+                    <SituationBadge situation={occ.situation} />
+                  </span>
+                  <span className="occ-mobile-place">
+                    <strong>{prettyName(occ.neighborhood)}</strong>
+                    <span>{prettyName(occ.municipality)}</span>
+                  </span>
+                  <span className="occ-mobile-primary">
+                    <span>
+                      <small>Clientes afetados</small>
+                      <strong className="mono">{fmtInt(occ.affected)}</strong>
+                    </span>
+                    <TypeBadge type={occ.type} />
+                  </span>
+                  <span className="mobile-card-stats">
+                    <span><small>Duração</small><b className="mono">{fmtHours(occ.durationHours)}</b></span>
+                    <span><small>CHI</small><b className="mono">{fmtDec(occ.chi, occ.chi >= 100 ? 0 : 2)}</b></span>
+                    <span><small>Equipes</small><b className="mono">{occ.teamsCount}</b></span>
+                    <span className="is-wide">
+                      <small>Início</small>
+                      <b className="mono">{occ.reportedAt ? formatDateTime(occ.reportedAt) : 'Não informada'}</b>
+                    </span>
+                  </span>
+                  <span className="occ-mobile-foot">
+                    {occ.teams.length ? (
+                      <span className="occ-teams" title={occ.teams.join(', ')}>
+                        <Users size={13} /> <span className="mono">{occ.teamsCount}</span>
+                        <small className="mono">{occ.teams.slice(0, 3).join(', ')}{occ.teams.length > 3 ? ` +${occ.teams.length - 3}` : ''}</small>
+                      </span>
+                    ) : (
+                      <span className="occ-no-team"><UserX size={13} /> sem equipe</span>
+                    )}
+                  </span>
+                </button>
+              ))}
             </div>
 
             <footer className="table-footer">

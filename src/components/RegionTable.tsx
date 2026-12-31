@@ -21,6 +21,17 @@ interface RegionTableProps {
   exportPrefix?: string;
 }
 
+const SORT_LABELS: Record<SortKey, string> = {
+  name: 'Região',
+  affected: 'Clientes sem energia',
+  delta: 'Variação',
+  occurrences: 'Ocorrências',
+  teams: 'Equipes',
+  chi: 'CHI',
+  duration: 'Duração',
+  pct: '% impactado',
+};
+
 const COLUMNS: Array<{ key: SortKey; label: string; align?: 'right' | 'left'; hideSmall?: boolean }> = [
   { key: 'name', label: 'Região', align: 'left' },
   { key: 'affected', label: 'Clientes sem energia', align: 'right' },
@@ -181,13 +192,37 @@ export function RegionTable({
           <span className="toolbar-count">
             {fmtInt(sorted.length)} de {fmtInt(regions.length)} regiões
           </span>
+          <div className="mobile-sort">
+            <select
+              value={sortKey}
+              onChange={(event) => {
+                const key = event.target.value as SortKey;
+                setSortKey(key);
+                setSortDir(key === 'name' ? 'asc' : 'desc');
+              }}
+              aria-label="Ordenar regiões por"
+            >
+              {COLUMNS.map((col) => (
+                <option key={col.key} value={col.key}>{SORT_LABELS[col.key]}</option>
+              ))}
+            </select>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm mobile-sort-dir"
+              onClick={() => setSortDir((dir) => (dir === 'desc' ? 'asc' : 'desc'))}
+              aria-label={sortDir === 'desc' ? 'Ordem decrescente; inverter para crescente' : 'Ordem crescente; inverter para decrescente'}
+              title={sortDir === 'desc' ? 'Maiores primeiro' : 'Menores primeiro'}
+            >
+              {sortDir === 'desc' ? <ArrowDown size={15} /> : <ArrowUp size={15} />}
+            </button>
+          </div>
           <button type="button" className="btn btn-ghost btn-sm" onClick={exportCsv} title="Exportar a tabela filtrada para CSV">
             <Download size={14} /> CSV
           </button>
         </div>
       </div>
 
-      <div className="table-scroll">
+      <div className="table-scroll region-desktop-table">
         <table className="data-table region-table">
           <thead>
             <tr>
@@ -263,18 +298,61 @@ export function RegionTable({
             })}
           </tbody>
         </table>
-        {pageRows.length === 0 ? (
-          <EmptyState
-            title="Nenhum resultado"
-            description="Nenhuma região corresponde aos filtros atuais. Tente limpar a busca ou trocar o município."
-            action={
-              <button type="button" className="btn btn-secondary btn-sm" onClick={() => { setQuery(''); setMunicipality('all'); }}>
-                Limpar filtros
-              </button>
-            }
-          />
-        ) : null}
       </div>
+
+      {pageRows.length ? (
+        <div className="mobile-card-list region-mobile-list">
+          {pageRows.map((row, index) => {
+            const rank = (safePage - 1) * pageSize + index + 1;
+            const color = IMPACT_META[row.impact].color;
+            const center = sorted.length ? sorted[Math.floor(sorted.length / 2)].affected : 1;
+            return (
+              <article className="mobile-card region-mobile-card" key={row.key}>
+                <div className="mobile-card-head">
+                  <span className="mobile-card-rank mono">{String(rank).padStart(2, '0')}</span>
+                  <div className="mobile-card-title">
+                    <strong>{prettyName(row.name)}</strong>
+                    {level === 'neighborhood' ? <span>{prettyName(row.municipality ?? '')}</span> : <span>{fmtInt(row.occurrences)} ocorrências ativas</span>}
+                  </div>
+                </div>
+                <div className="mobile-card-primary">
+                  <div>
+                    <span>Clientes sem energia</span>
+                    <strong className="mono">{fmtInt(row.affected)}</strong>
+                  </div>
+                  {row.delta ? <DeltaChip value={row.delta.affected} higherIsBetter={false} size="md" /> : <span className="muted mobile-card-no-delta">sem base anterior</span>}
+                </div>
+                <span className="bar-track bar-track-wide" aria-hidden="true">
+                  <i style={{ width: `${Math.max(row.affected > 0 ? 3 : 0, (row.affected / maxAffected) * 100)}%`, background: color }} />
+                </span>
+                <div className="mobile-card-stats">
+                  <span><small>Ocorrências</small><b className="mono">{fmtInt(row.occurrences)}</b></span>
+                  <span><small>Equipes</small><b className="mono">{fmtInt(row.teams)}</b></span>
+                  <span><small>CHI</small><b className="mono">{fmtDec(row.chi, center >= 1000 ? 0 : 1)}</b></span>
+                  <span><small>Duração</small><b className="mono">{fmtHours(row.durationHours)}</b></span>
+                  <span><small>% impactado</small><b className="mono">{fmtDec(row.pctImpacted, row.pctImpacted < 0.1 ? 3 : 2)}%</b></span>
+                </div>
+                <div className="mobile-card-foot">
+                  <ImpactBadge impact={row.impact} />
+                  <Link to={`/mapa?level=${level}&region=${encodeURIComponent(row.key)}`} className="btn btn-secondary btn-sm mobile-card-map">
+                    <MapPin size={14} /> Abrir no mapa
+                  </Link>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      ) : (
+        <EmptyState
+          title="Nenhum resultado"
+          description="Nenhuma região corresponde aos filtros atuais. Tente limpar a busca ou trocar o município."
+          action={
+            <button type="button" className="btn btn-secondary btn-sm" onClick={() => { setQuery(''); setMunicipality('all'); }}>
+              Limpar filtros
+            </button>
+          }
+        />
+      )}
 
       <footer className="table-footer">
         <span className="muted">

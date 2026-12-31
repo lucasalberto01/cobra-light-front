@@ -540,7 +540,7 @@ export function SystemPage() {
 
       <footer className="page-footnote">
         <span><strong>Privacidade e uso:</strong> o Cobra Light consulta apenas endpoints públicos do Mapa de Ocorrências da Light. Não há dados pessoais de consumidores. As ocorrências são números de protocolo, bairro, município, situação, duração, clientes afetados e equipes.</span>
-        <span><strong>Arquitetura:</strong> React + Vite no frontend, API Express com SQLite (node:sqlite) no backend, ECharts e MapLibre GL sobre OpenStreetMap. Variáveis de ambiente ficam em <code>.env</code> (veja <code>.env.example</code>).</span>
+        <span><strong>Arquitetura:</strong> React + Vite no frontend, API Express com PostgreSQL (ou SQLite local sem <code>DATABASE_URL</code>) e cache Redis opcional no backend, ECharts e MapLibre GL sobre OpenStreetMap. Variáveis de ambiente ficam em <code>.env</code> (veja <code>.env.example</code>).</span>
       </footer>
     </div>
   );

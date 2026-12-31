@@ -337,7 +337,7 @@ export function HistoryPage() {
           <EmptyState icon={<Database size={22} />} title="Nenhuma coleta registrada" description="A primeira coleta será exibida aqui." />
         ) : (
           <>
-            <div className="table-scroll">
+            <div className="table-scroll history-desktop-table">
               <table className="data-table history-table">
                 <thead>
                   <tr>
@@ -386,6 +386,41 @@ export function HistoryPage() {
                   })}
                 </tbody>
               </table>
+            </div>
+            <div className="mobile-card-list history-mobile-list">
+              {snapshots.slice(0, visibleSnapshots).map((snap) => {
+                const prev = previousMap.get(snap.id);
+                return (
+                  <article className="mobile-card history-mobile-card" key={snap.id}>
+                    <div className="mobile-card-head">
+                      <div className="mobile-card-title">
+                        <strong className="mono snapshot-id">#{snap.id}</strong>
+                        {!prev ? <span className="base-tag">linha de base</span> : <span>Coleta registrada</span>}
+                      </div>
+                      <time className="mono mobile-card-date" dateTime={snap.collectedAt}>{formatDateTime(snap.collectedAt)}</time>
+                    </div>
+                    <div className="mobile-card-primary">
+                      <div>
+                        <span>Clientes sem energia</span>
+                        <strong className="mono">{fmtInt(snap.customersAffected)}</strong>
+                      </div>
+                      {prev ? <DeltaChip value={snap.customersAffected - prev.customersAffected} higherIsBetter={false} size="md" /> : null}
+                    </div>
+                    <div className="mobile-card-stats">
+                      <span><small>Ocorrências</small><b className="mono">{fmtInt(snap.occurrencesCount)}</b></span>
+                      <span><small>Equipes</small><b className="mono">{fmtInt(snap.teamsCount)}</b></span>
+                      <span><small>CHI</small><b className="mono">{fmtDec(snap.chi, 1)}</b></span>
+                      <span><small>Tempo de coleta</small><b className="mono">{formatLatency(snap.durationMs)}</b></span>
+                      <span className="is-wide"><small>Fonte atualizada</small><b className="mono">{formatDateTime(snap.sourceUpdatedAt)}</b></span>
+                    </div>
+                    {prev ? (
+                      <Link to={`/comparador?from=${prev.id}&to=${snap.id}`} className="btn btn-secondary btn-sm btn-block mobile-card-action">
+                        <GitCompare size={14} /> Comparar com a coleta #{prev.id}
+                      </Link>
+                    ) : null}
+                  </article>
+                );
+              })}
             </div>
             <footer className="table-footer">
               <span className="muted">Mostrando {Math.min(visibleSnapshots, snapshots.length)} de {fmtInt(snapshotsQuery.data?.total ?? snapshots.length)} coletas concluídas · {first ? `primeira em ${formatDateTime(first.collectedAt)}` : ''}</span>

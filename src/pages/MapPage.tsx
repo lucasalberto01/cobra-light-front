@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import type { EChartsOption } from 'echarts';
@@ -14,6 +14,8 @@ import {
   Layers,
   Map as MapIcon,
   MapPin,
+  Maximize2,
+  Minimize2,
   Moon,
   RotateCcw,
   Search,
@@ -32,7 +34,7 @@ import { ErrorState, EmptyState } from '@/components/Feedback';
 import { Chart, areaGradient, CHART_COLORS, CHART_FONT, TIME_AXIS_BASE, TOOLTIP_BASE, VALUE_AXIS_BASE } from '@/components/Chart';
 import { apiGet, QUERY_KEYS } from '@/lib/api';
 import { fmtDec, fmtHours, fmtInt, fmtPct, formatDateTime, formatHM, formatRelative, pluralize } from '@/lib/format';
-import { useNow } from '@/lib/hooks';
+import { useEscape, useNow } from '@/lib/hooks';
 import { MAP_METRICS, type MapMetric, type ImpactThresholds } from '@shared/impact';
 import { normalizeText, prettyName } from '@shared/normalize';
 import type { RegionDetailResponse, RegionRow, RegionsResponse, SettingsResponse } from '@shared/types';
@@ -84,6 +86,18 @@ export function MapPage() {
   const [basemap, setBasemap] = useState<'dark' | 'light'>('dark');
   const [query, setQuery] = useState('');
   const [selectedOccurrence, setSelectedOccurrence] = useState<string | null>(null);
+  const [expanded, setExpanded] = useState(false);
+  const stageRef = useRef<HTMLElement>(null);
+  useEscape(() => setExpanded(false), expanded);
+
+  useEffect(() => {
+    if (!expanded) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = previous;
+    };
+  }, [expanded]);
 
   function updateParams(patch: Record<string, string | null>) {
     const next = new URLSearchParams(searchParams);
@@ -311,7 +325,7 @@ export function MapPage() {
           </div>
         </aside>
 
-        <section className="map-stage panel" aria-label="Mapa interativo">
+        <section ref={stageRef} className={clsx('map-stage panel', expanded && 'is-expanded')} aria-label="Mapa interativo">
           <div className="map-floating-bar">
             <div className="map-floating-info">
               <span className={clsx('map-mode-pill', metric === 'impact' && 'is-impact')}>
@@ -340,9 +354,21 @@ export function MapPage() {
                 className="btn btn-secondary btn-sm"
                 onClick={() => setBasemap((current) => (current === 'dark' ? 'light' : 'dark'))}
                 title="Alternar entre basemap escuro (CARTO/OSM) e OpenStreetMap padrão"
+                aria-label={basemap === 'dark' ? 'Usar mapa claro' : 'Usar mapa escuro'}
               >
                 {basemap === 'dark' ? <Sun size={14} /> : <Moon size={14} />}
-                {basemap === 'dark' ? 'Mapa claro' : 'Mapa escuro'}
+                <span className="map-action-label">{basemap === 'dark' ? 'Mapa claro' : 'Mapa escuro'}</span>
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => setExpanded((current) => !current)}
+                title={expanded ? 'Sair da tela cheia (Esc)' : 'Abrir o mapa em tela cheia'}
+                aria-label={expanded ? 'Sair da tela cheia' : 'Abrir o mapa em tela cheia'}
+                aria-pressed={expanded}
+              >
+                {expanded ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
+                <span className="map-action-label">{expanded ? 'Sair' : 'Tela cheia'}</span>
               </button>
             </div>
           </div>
@@ -439,6 +465,7 @@ function RegionPanel({
   const compare = detail.compareSnapshot;
   return (
     <div className="region-panel">
+      <span className="region-sheet-handle" aria-hidden="true" />
       <header className="region-panel-head">
         <div className="region-panel-title">
           <span className="region-panel-eyebrow">{level === 'municipality' ? 'Município' : 'Bairro'}</span>

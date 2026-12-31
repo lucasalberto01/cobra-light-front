@@ -28,6 +28,7 @@ import { Chart, areaGradient, CHART_COLORS, CHART_FONT, TIME_AXIS_BASE, TOOLTIP_
 import { Segmented } from '@/components/Segmented';
 import { EventRow } from '@/components/EventRow';
 import { OccurrenceDrawer } from '@/components/OccurrenceDrawer';
+import { NearbyRegionCard } from '@/components/NearbyRegionCard';
 import { ErrorState, EmptyState, Skeleton, PanelSkeleton } from '@/components/Feedback';
 import { apiGet, QUERY_KEYS } from '@/lib/api';
 import {
@@ -272,6 +273,8 @@ export function OverviewPage() {
           </>
         }
       />
+
+      <NearbyRegionCard />
 
       <div className="kpi-grid">
         <KpiCard
@@ -538,7 +541,8 @@ export function OverviewPage() {
           bodyClassName="overview-table-body"
         >
           {data.topOccurrences.length ? (
-            <div className="table-scroll">
+            <>
+            <div className="table-scroll overview-desktop-table">
               <table className="data-table occurrence-mini-table">
                 <thead>
                   <tr>
@@ -577,6 +581,38 @@ export function OverviewPage() {
                 </tbody>
               </table>
             </div>
+            <div className="mobile-card-list overview-mobile-list">
+              {data.topOccurrences.map((occ) => (
+                <button
+                  type="button"
+                  key={occ.number}
+                  className="mobile-card occ-mobile-card"
+                  onClick={() => setSelectedOccurrence(occ.number)}
+                  aria-label={`Abrir detalhes da ocorrência ${occ.number}`}
+                >
+                  <span className="occ-mobile-head">
+                    <span className="occ-number mono">#{occ.number}</span>
+                    <SituationBadge situation={occ.situation} />
+                  </span>
+                  <span className="occ-mobile-place">
+                    <strong>{prettyName(occ.neighborhood)}</strong>
+                    <span>{prettyName(occ.municipality)}</span>
+                  </span>
+                  <span className="occ-mobile-primary">
+                    <span>
+                      <small>Clientes afetados</small>
+                      <strong className="mono">{fmtInt(occ.affected)}</strong>
+                    </span>
+                    <TypeBadge type={occ.type} />
+                  </span>
+                  <span className="mobile-card-stats">
+                    <span><small>Duração</small><b className="mono">{fmtHours(occ.durationHours)}</b></span>
+                    <span className="is-wide"><small>Equipes</small><b className="mono">{occ.teams.length ? occ.teams.slice(0, 3).join(', ') : '—'}</b></span>
+                  </span>
+                </button>
+              ))}
+            </div>
+            </>
           ) : (
             <EmptyState title="Nenhuma ocorrência ativa" description="A fonte não retornou ocorrências nesta coleta." />
           )}
