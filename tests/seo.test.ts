@@ -26,8 +26,12 @@ describe('SEO do Monitor Light', () => {
     expect(html).toContain('<meta name="robots" content="index, follow, max-image-preview:large" />');
     expect(html).toContain('"@type": "WebSite"');
     expect(html).toContain('"@type": "WebApplication"');
-    expect(html).toContain('<h1>Falta de energia na área da Light (RJ)</h1>');
+    expect(html).toContain('<h1 style="margin:0 0 10px;font-size:32px;letter-spacing:-.03em;line-height:1.15">Falta de energia na área da Light (RJ)</h1>');
     expect(html).not.toContain('Cobra Light · Central de Operações');
+    // O fallback de SEO fica dentro de <noscript>; o #root nasce vazio para não piscar texto sem estilo antes do React/CSS carregar.
+    expect(html).toContain('<div id="root"></div>');
+    expect(html).toMatch(/<noscript>[\s\S]*<h1[\s\S]*<\/noscript>/);
+    expect(html.indexOf('<div id="root"></div>')).toBeLessThan(html.indexOf('<noscript>'));
   });
 
   it('cada rota tem título e URL canônica próprios', () => {

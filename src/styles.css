@@ -1864,14 +1864,7 @@ button.mobile-card:active { border-color: rgba(208, 95, 0, 0.24); }
 }
 
 /* ==========================================================================
-   Página inicial (identidade Light) e fallback de SEO
+   Página inicial (identidade Light)
    ========================================================================== */
 .home-hero .header-chip { background: rgba(255, 255, 255, 0.72); border-color: rgba(20, 45, 65, 0.12); }
 .home-hero .page-actions { align-self: center; }
-
-.seo-fallback { max-width: 640px; margin: 12vh auto 0; padding: 0 20px; color: var(--text); font-family: var(--font); line-height: 1.5; }
-.seo-fallback-brand { margin: 0 0 10px; color: #05817b; font-size: 13px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; }
-.seo-fallback-brand span { margin-left: 6px; color: var(--brand); }
-.seo-fallback h1 { margin: 0 0 10px; font-size: clamp(24px, 4vw, 36px); letter-spacing: -0.03em; line-height: 1.15; }
-.seo-fallback p { margin: 0 0 10px; color: var(--text-2); font-size: 15px; }
-.seo-fallback .seo-fallback-note { color: var(--text-3); font-size: 13px; }

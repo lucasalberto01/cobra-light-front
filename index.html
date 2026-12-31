@@ -82,17 +82,21 @@
     </script>
   </head>
   <body>
-    <div id="root">
-      <div class="seo-fallback">
-        <p class="seo-fallback-brand">Monitor Light <span>by CobraPloy</span></p>
-        <h1>Falta de energia na área da Light (RJ)</h1>
-        <p>
+    <!-- O app é renderizado pelo React. Nada fica visível aqui antes de o CSS e o JS carregarem, evitando texto sem estilo no F5. -->
+    <div id="root"></div>
+    <noscript>
+      <div style="max-width:640px;margin:12vh auto 0;padding:0 20px;color:#182b3c;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;line-height:1.5">
+        <p style="margin:0 0 10px;color:#05817b;font-size:13px;font-weight:700;letter-spacing:.09em;text-transform:uppercase">
+          Monitor Light <span style="margin-left:6px;color:#bf5600">by CobraPloy</span>
+        </p>
+        <h1 style="margin:0 0 10px;font-size:32px;letter-spacing:-.03em;line-height:1.15">Falta de energia na área da Light (RJ)</h1>
+        <p style="margin:0 0 10px;color:#40566a;font-size:16px">
           Falta de luz na área da Light, no Rio de Janeiro: clientes sem energia, bairros afetados, equipes em campo e histórico em tempo real.
           Painel independente da CobraPloy, com dados públicos da Light.
         </p>
-        <p class="seo-fallback-note">Ative o JavaScript no navegador para usar o mapa, os indicadores e o histórico.</p>
+        <p style="margin:0;color:#5f7487;font-size:14px">Ative o JavaScript no navegador para usar o mapa, os indicadores e o histórico.</p>
       </div>
-    </div>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
